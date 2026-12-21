@@ -2777,6 +2777,52 @@ function renderTimeline(scrollToNow = false) {
       refreshAct();
       safeSet("nb_days_v1", JSON.stringify(daysData));
     });
+    inp.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const targetHour = e.key === "ArrowUp" ? h - 1 : h + 1;
+      if (targetHour < 5 || targetHour > 24) return;
+      const targetInp = hl.querySelector(`.hour-input[data-hour="${targetHour}"]`);
+      if (!targetInp) return;
+
+      let shouldMove = false;
+      const hasText = stripRichTags(inp.innerHTML).length > 0;
+      if (!hasText) {
+        shouldMove = true;
+      } else {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
+          const curRange = sel.getRangeAt(0).cloneRange();
+          const curRects = curRange.getClientRects();
+          const curRect = curRects.length ? curRects[0] : curRange.getBoundingClientRect();
+          const boxRect = inp.getBoundingClientRect();
+          if (!curRect || (curRect.top === 0 && curRect.bottom === 0)) {
+            shouldMove = true;
+          } else if (e.key === "ArrowUp") {
+            const startRange = document.createRange();
+            startRange.selectNodeContents(inp);
+            startRange.collapse(true);
+            const startRects = startRange.getClientRects();
+            const startTop = startRects.length ? startRects[0].top : (boxRect.top + 4);
+            if (curRect.top <= startTop + 6) shouldMove = true;
+          } else {
+            const endRange = document.createRange();
+            endRange.selectNodeContents(inp);
+            endRange.collapse(false);
+            const endRects = endRange.getClientRects();
+            const endBottom = endRects.length ? endRects[endRects.length - 1].bottom : (boxRect.bottom - 4);
+            if (curRect.bottom >= endBottom - 6) shouldMove = true;
+          }
+        }
+      }
+
+      if (shouldMove) {
+        e.preventDefault();
+        placeCaretAtEnd(targetInp);
+        targetInp.scrollIntoView({ block: "nearest" });
+      }
+    });
     row.append(taskWrap, actWrap);
     applyHighlight(row, `hour:${activeDay}:${hh}`);
     hl.appendChild(row);
