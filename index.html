@@ -4453,6 +4453,37 @@ function renderCalendar() {
   renderMonthExecTable();
 }
 
+if (!window._monthCalArrowBound) {
+  window._monthCalArrowBound = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const deltaMap = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const delta = deltaMap[e.key];
+    if (!delta) return;
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return;
+    if (document.querySelector(".modal-backdrop.open")) return;
+    const grid = document.getElementById("calGrid");
+    if (!grid || !grid.getClientRects().length) return;
+
+    e.preventDefault();
+    const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-`;
+    const baseDs = (selectedDate && selectedDate.startsWith(ymPrefix))
+      ? selectedDate
+      : (todayStr && todayStr.startsWith(ymPrefix) ? todayStr : `${ymPrefix}01`);
+    const nextDs = addDaysStr(baseDs, delta);
+    const [ny, nm] = nextDs.split("-").map(Number);
+    calYear = ny;
+    calMonth = nm - 1;
+    selectedDate = nextDs;
+    monthMemoOpen = true;
+    renderCalendar();
+    const selCell = grid.querySelector(".cal-cell.selected");
+    if (selCell) selCell.scrollIntoView({ block: "nearest" });
+  });
+}
+
 let focusedMemoIdx = null;
 function renderMonthMemoList() {
   const drawer = document.getElementById("monthMemoDrawer");
