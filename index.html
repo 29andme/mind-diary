@@ -1681,6 +1681,115 @@
 
 
 
+  /* ---------- Weekly Identity Spectrum, Day Color Bar & Balance Charts ---------- */
+  .week-spectrum-card {
+    margin: 8px 0 6px;
+    padding: 10px 2px 12px;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+  }
+  .week-spectrum-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--text);
+  }
+  .week-spectrum-chips {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;
+  }
+  .week-spectrum-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 10.5px; font-weight: 600; color: var(--text);
+  }
+  .week-spectrum-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .week-spectrum-bar {
+    display: flex; width: 100%; height: 14px; border-radius: 7px;
+    overflow: hidden; background: var(--surface-2); gap: 2px;
+  }
+  .week-spectrum-seg {
+    height: 100%; transition: width 0.25s ease;
+  }
+  .week-spectrum-empty {
+    font-size: 11.5px; color: var(--muted); padding: 4px 0;
+  }
+
+  .day-box-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 6px;
+  }
+  .day-box-head .day-label { margin-bottom: 0; }
+  .day-done-badge {
+    font-size: 10px; font-weight: 700; color: var(--muted);
+    background: var(--surface-2); padding: 2px 7px; border-radius: 999px;
+  }
+  .day-color-bar {
+    display: flex; width: 100%; height: 9px; border-radius: 5px;
+    overflow: hidden; background: var(--surface-2); gap: 2px; margin-bottom: 5px;
+  }
+  .day-color-seg { height: 100%; }
+  .day-ratio-txt {
+    font-size: 10.5px; color: var(--muted); line-height: 1.35;
+    margin-bottom: 6px; word-break: keep-all;
+  }
+  .day-routine-toggle {
+    display: inline-flex; align-items: center; gap: 4px;
+    border: none; background: var(--surface-2); color: var(--text);
+    font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 8px;
+    cursor: pointer; font-family: inherit;
+  }
+  .day-routine-toggle:hover { background: var(--accent-soft); }
+
+  .week-balance-card {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .week-balance-title {
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .week-balance-grid {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .week-radar-wrap {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .week-radar-legend {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 10.5px; color: var(--muted); margin-top: 4px;
+  }
+  .week-bars-wrap {
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .week-bar-row {
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .week-bar-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 600; color: var(--text);
+  }
+  .week-bar-meta {
+    font-size: 10.5px; font-weight: 600; color: var(--muted);
+  }
+  .week-bar-track {
+    position: relative; width: 100%; height: 8px; border-radius: 999px;
+    background: var(--surface-2); overflow: hidden;
+  }
+  .week-bar-planned {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; opacity: 0.28;
+  }
+  .week-bar-done {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width 0.25s ease;
+  }
+
 </style>
 </head>
 <body>
@@ -2010,7 +2119,9 @@
         <div id="weekRoutineTracker"></div>
         <div contenteditable="true" id="weekGoalInput" class="rich-editable" data-placeholder="이번 주 가장 중요한 목표" style="border:none; border-radius:12px; background:var(--accent-soft); color:var(--text); font-size:14px; font-weight:500; line-height:1.45; padding:12px 14px; margin-bottom:10px; width:100%; outline:none; font-family:inherit; min-height:44px;"></div>
         <div class="date-strip" id="weekStrip" style="display:flex; gap:5px; overflow-x:visible; flex-wrap:wrap;"></div>
+        <div id="weekSpectrumWrap"></div>
         <div class="week-days" id="weekDaysGrid"></div>
+        <div id="weekIdentityCharts"></div>
       </div>
     </div>
 
@@ -4728,7 +4839,8 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
           selectedWeekRoutineKey = r.key;
           pendingAssignDays.clear();
         }
-        renderRoutineCardsInto(targetId, ym, curWeek);
+        if (targetId === "weekRoutineTracker") renderWeek();
+        else renderRoutineCardsInto(targetId, ym, curWeek);
       });
       list.appendChild(row);
     });
@@ -4757,7 +4869,9 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
       closeBtn.textContent = "닫기";
       closeBtn.addEventListener("click", () => {
         selectedWeekRoutineKey = null;
-        renderRoutineCardsInto(targetId, ym, curWeek);
+        pendingAssignDays.clear();
+        if (targetId === "weekRoutineTracker") renderWeek();
+        else renderRoutineCardsInto(targetId, ym, curWeek);
       });
       bHead.appendChild(closeBtn);
 
@@ -4802,6 +4916,128 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
   box.appendChild(wrap);
 }
 
+let weekExpandedDays = new Set();
+
+function getWeekAreaStats(cur) {
+  const areas = ensureHouseMonth();
+  const stats = areas.map(a => ({
+    title: a.title || "영역",
+    color: a.color || "#FADCE0",
+    pal: HOUSE_PALETTES[a.color] || HOUSE_PALETTES["#FADCE0"],
+    planned: 0,
+    done: 0
+  }));
+  const byColor = new Map();
+  stats.forEach(s => { if (!byColor.has(s.color)) byColor.set(s.color, s); });
+
+  let totalPlanned = 0;
+  let totalDone = 0;
+  for (let idx = 0; idx < 7; idx++) {
+    const ds = addDaysStr(cur.startDate, idx);
+    const todos = (daysData[ds] && Array.isArray(daysData[ds].todos)) ? daysData[ds].todos.filter(td => td.routineKey) : [];
+    todos.forEach(td => {
+      const target = byColor.get(td.color) || stats[0];
+      if (!target) return;
+      target.planned += 1;
+      totalPlanned += 1;
+      if (td.done) {
+        target.done += 1;
+        totalDone += 1;
+      }
+    });
+  }
+  stats.forEach(s => {
+    s.sharePct = totalPlanned ? Math.round((s.planned / totalPlanned) * 100) : 0;
+    s.donePct = s.planned ? Math.round((s.done / s.planned) * 100) : 0;
+  });
+  return { stats, totalPlanned, totalDone };
+}
+
+function renderWeekSpectrum(statsObj) {
+  const wrap = document.getElementById("weekSpectrumWrap");
+  if (!wrap) return;
+  const { stats, totalPlanned, totalDone } = statsObj;
+  const active = stats.filter(s => s.planned > 0);
+  if (!totalPlanned) {
+    wrap.innerHTML = `<div class="week-spectrum-card">
+      <div class="week-spectrum-head"><span>🌈 주간 아이덴티티 스펙트럼</span></div>
+      <div class="week-spectrum-empty">위 '이번달 영역별 루틴'에서 행동을 눌러 요일을 배치하면 이번 주 정체성 비율이 색깔 띠로 채워져요.</div>
+    </div>`;
+    return;
+  }
+  const chipsHtml = active.map(s =>
+    `<span class="week-spectrum-chip"><span class="week-spectrum-dot" style="background:${s.pal.border};"></span>${escapeHtml(s.title)} ${s.sharePct}%</span>`
+  ).join("");
+  const segsHtml = active.map(s =>
+    `<div class="week-spectrum-seg" style="width:${(s.planned / totalPlanned) * 100}%; background:${s.pal.border};" title="${escapeHtml(s.title)} ${s.sharePct}%"></div>`
+  ).join("");
+  wrap.innerHTML = `<div class="week-spectrum-card">
+    <div class="week-spectrum-head">
+      <span>🌈 주간 아이덴티티 스펙트럼</span>
+      <span style="font-size:11px; font-weight:600; color:var(--muted);">총 ${totalPlanned}개 중 ${totalDone}개 완료</span>
+    </div>
+    <div class="week-spectrum-chips">${chipsHtml}</div>
+    <div class="week-spectrum-bar">${segsHtml}</div>
+  </div>`;
+}
+
+function renderWeekIdentityCharts(statsObj) {
+  const wrap = document.getElementById("weekIdentityCharts");
+  if (!wrap) return;
+  const { stats, totalPlanned } = statsObj;
+  const n = stats.length;
+  const maxVal = Math.max(1, ...stats.map(s => s.planned));
+
+  // SVG Radar
+  const cx = 110, cy = 105, r = 68;
+  const ptAt = (i, ratio) => {
+    const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return [cx + Math.cos(ang) * r * ratio, cy + Math.sin(ang) * r * ratio];
+  };
+  const rings = [0.33, 0.66, 1].map(ratio => {
+    const pts = stats.map((_, i) => ptAt(i, ratio).map(v => v.toFixed(1)).join(",")).join(" ");
+    return `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="1" />`;
+  }).join("");
+  const axes = stats.map((_, i) => {
+    const [x, y] = ptAt(i, 1);
+    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`;
+  }).join("");
+  const plannedPts = stats.map((s, i) => ptAt(i, s.planned / maxVal).map(v => v.toFixed(1)).join(",")).join(" ");
+  const donePts = stats.map((s, i) => ptAt(i, s.done / maxVal).map(v => v.toFixed(1)).join(",")).join(" ");
+  const dots = stats.map((s, i) => {
+    const [dx, dy] = ptAt(i, s.done / maxVal);
+    return `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.2" fill="${s.pal.accent}" />`;
+  }).join("");
+  const labels = stats.map((s, i) => {
+    const [lx, ly] = ptAt(i, 1.24);
+    return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text)">${escapeHtml(s.title)}</text>`;
+  }).join("");
+
+  const svgHtml = `<svg viewBox="0 0 220 210" width="220" height="210" style="max-width:100%; height:auto;">
+    ${rings}${axes}
+    ${totalPlanned ? `<polygon points="${plannedPts}" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="3,3" />` : ""}
+    ${totalPlanned ? `<polygon points="${donePts}" fill="var(--accent)" fill-opacity="0.18" stroke="var(--accent)" stroke-width="1.8" />` : ""}
+    ${totalPlanned ? dots : ""}
+    ${labels}
+  </svg>`;
+
+  wrap.innerHTML = `<div class="week-balance-card">
+    <div class="week-balance-title">
+      <span>✨ 이번 주 나의 정체성 균형</span>
+      <span style="font-size:10.5px; font-weight:500; color:var(--muted);">계획 대비 달성</span>
+    </div>
+    <div class="week-balance-grid">
+      <div class="week-radar-wrap">
+        ${svgHtml}
+        <div class="week-radar-legend">
+          <span>--- 계획</span>
+          <span style="color:var(--accent);">● 달성</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderWeekRoutineTracker(cur) {
   const ym = `${calYear}-${String(calMonth + 1).padStart(2, "0")}`;
   renderRoutineCardsInto("weekRoutineTracker", ym, cur);
@@ -4829,6 +5065,15 @@ function renderWeek() {
   wgEl.value = cur.goal || "";
   requestAnimationFrame(() => autoResizeLineInput(wgEl));
   renderWeekRoutineTracker(cur);
+
+  const statsObj = getWeekAreaStats(cur);
+  renderWeekSpectrum(statsObj);
+  renderWeekIdentityCharts(statsObj);
+
+  const areas = ensureHouseMonth();
+  const areaTitleByColor = new Map();
+  areas.forEach(a => { if (!areaTitleByColor.has(a.color)) areaTitleByColor.set(a.color, a.title || "영역"); });
+
   const grid = document.getElementById("weekDaysGrid");
   grid.innerHTML = "";
   ["월","화","수","목","금","토","일"].forEach((day, idx) => {
@@ -4851,42 +5096,96 @@ function renderWeek() {
       }
       lastWeekClick = { ds, time: now };
     });
-    const lbl = document.createElement("div"); lbl.className = "day-label"; lbl.textContent = `${day} (${md})`;
-    box.appendChild(lbl);
 
     const dayRoutineTodos = (daysData[ds] && Array.isArray(daysData[ds].todos)) ? daysData[ds].todos.filter(td => td.routineKey) : [];
+    const doneCount = dayRoutineTodos.filter(td => td.done).length;
+
+    const head = document.createElement("div"); head.className = "day-box-head";
+    const lbl = document.createElement("div"); lbl.className = "day-label"; lbl.textContent = `${day} (${md})`;
+    head.appendChild(lbl);
     if (dayRoutineTodos.length) {
-      const rwrap = document.createElement("div");
-      rwrap.className = "week-routine-lines";
+      const bdg = document.createElement("span");
+      bdg.className = "day-done-badge";
+      bdg.textContent = `${doneCount}/${dayRoutineTodos.length} 완료`;
+      head.appendChild(bdg);
+    }
+    box.appendChild(head);
+
+    if (dayRoutineTodos.length) {
+      // 요일별 정체성 컬러 바 + 비율 텍스트
+      const counts = new Map();
       dayRoutineTodos.forEach(td => {
-        const pal = HOUSE_PALETTES[td.color] || HOUSE_PALETTES["#FADCE0"];
-        const line = document.createElement("div");
-        line.className = "week-routine-line";
-        const txtSpan = document.createElement("span");
-        txtSpan.className = "week-routine-line-txt";
-        txtSpan.style.background = pal.soft;
-        txtSpan.style.borderLeft = `3px solid ${pal.accent}`;
-        if (td.done) { txtSpan.style.textDecoration = "line-through"; txtSpan.style.opacity = "0.6"; }
-        txtSpan.innerHTML = sanitizeRichHtml(td.text);
-        const rmBtn = document.createElement("button");
-        rmBtn.type = "button";
-        rmBtn.className = "week-routine-line-rm";
-        rmBtn.textContent = "×";
-        rmBtn.title = "지우기";
-        rmBtn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const idxInTodos = daysData[ds].todos.indexOf(td);
-          if (idxInTodos !== -1) {
-            daysData[ds].todos.splice(idxInTodos, 1);
-            safeSet("nb_days_v1", JSON.stringify(daysData));
-            renderWeek();
-            if (ds === activeDay) renderTodos();
-          }
-        });
-        line.append(txtSpan, rmBtn);
-        rwrap.appendChild(line);
+        const col = td.color || "#FADCE0";
+        counts.set(col, (counts.get(col) || 0) + 1);
       });
-      box.appendChild(rwrap);
+      const bar = document.createElement("div");
+      bar.className = "day-color-bar";
+      const ratioParts = [];
+      counts.forEach((cnt, col) => {
+        const pal = HOUSE_PALETTES[col] || HOUSE_PALETTES["#FADCE0"];
+        const seg = document.createElement("div");
+        seg.className = "day-color-seg";
+        seg.style.width = `${(cnt / dayRoutineTodos.length) * 100}%`;
+        seg.style.background = pal.border;
+        bar.appendChild(seg);
+        const pct = Math.round((cnt / dayRoutineTodos.length) * 100);
+        ratioParts.push(`${areaTitleByColor.get(col) || "영역"} ${pct}%`);
+      });
+      box.appendChild(bar);
+
+      const ratioTxt = document.createElement("div");
+      ratioTxt.className = "day-ratio-txt";
+      ratioTxt.textContent = ratioParts.join(" · ");
+      box.appendChild(ratioTxt);
+
+      // 접기/펼치기 토글 (루틴 배치 중에는 자동 펼침)
+      const isExpanded = Boolean(selectedWeekRoutineKey) || weekExpandedDays.has(ds);
+      const tglBtn = document.createElement("button");
+      tglBtn.type = "button";
+      tglBtn.className = "day-routine-toggle";
+      tglBtn.textContent = `${isExpanded ? "▾" : "▸"} 루틴 ${dayRoutineTodos.length}개`;
+      tglBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (weekExpandedDays.has(ds)) weekExpandedDays.delete(ds);
+        else weekExpandedDays.add(ds);
+        renderWeek();
+      });
+      box.appendChild(tglBtn);
+
+      if (isExpanded) {
+        const rwrap = document.createElement("div");
+        rwrap.className = "week-routine-lines";
+        rwrap.style.marginTop = "8px";
+        dayRoutineTodos.forEach(td => {
+          const pal = HOUSE_PALETTES[td.color] || HOUSE_PALETTES["#FADCE0"];
+          const line = document.createElement("div");
+          line.className = "week-routine-line";
+          const txtSpan = document.createElement("span");
+          txtSpan.className = "week-routine-line-txt";
+          txtSpan.style.background = pal.soft;
+          txtSpan.style.borderLeft = `3px solid ${pal.accent}`;
+          if (td.done) { txtSpan.style.textDecoration = "line-through"; txtSpan.style.opacity = "0.6"; }
+          txtSpan.innerHTML = sanitizeRichHtml(td.text);
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "week-routine-line-rm";
+          rmBtn.textContent = "×";
+          rmBtn.title = "지우기";
+          rmBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const idxInTodos = daysData[ds].todos.indexOf(td);
+            if (idxInTodos !== -1) {
+              daysData[ds].todos.splice(idxInTodos, 1);
+              safeSet("nb_days_v1", JSON.stringify(daysData));
+              renderWeek();
+              if (ds === activeDay) renderTodos();
+            }
+          });
+          line.append(txtSpan, rmBtn);
+          rwrap.appendChild(line);
+        });
+        box.appendChild(rwrap);
+      }
     }
     applyHighlight(box, `week:${cur.startDate}:${day}`);
     grid.appendChild(box);
