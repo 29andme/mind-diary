@@ -35,11 +35,11 @@ button:hover{background:#5f6f45}button:disabled{opacity:.6;cursor:default}
 <p class="intro">카페를 이용하시면서 느낀 점이나 바라는 점을 편하게 남겨 주세요. 보내 주신 의견은 운영자가 확인합니다.</p>
 <form id="feedbackForm" novalidate>
 <label for="name">이름 또는 카페 닉네임 <span class="opt">(선택)</span></label>
-<input id="name" name="name" type="text" autocomplete="name" placeholder="예: 카페 닉네임">
+<input id="name" type="text" autocomplete="name" placeholder="예: 카페 닉네임">
 <label for="email">답장받을 이메일 <span class="opt">(선택)</span></label>
-<input id="email" name="email" type="email" autocomplete="email" placeholder="답장이 필요하실 때만 적어 주세요">
+<input id="email" type="email" autocomplete="email" placeholder="답장이 필요하실 때만 적어 주세요">
 <label for="category">의견 종류 <span class="opt">(선택)</span></label>
-<select id="category" name="category">
+<select id="category">
 <option value="">선택해 주세요</option>
 <option>카페 이용 불편</option>
 <option>다뤄줬으면 하는 주제</option>
@@ -49,7 +49,7 @@ button:hover{background:#5f6f45}button:disabled{opacity:.6;cursor:default}
 <option>기타</option>
 </select>
 <label for="message">의견 내용 <span class="req">*</span></label>
-<textarea id="message" name="message" required placeholder="의견을 적어 주세요."></textarea>
+<textarea id="message" required placeholder="의견을 적어 주세요."></textarea>
 <button id="submitBtn" type="submit">의견 보내기</button>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </form>
@@ -74,7 +74,7 @@ document.getElementById('feedbackForm').addEventListener('submit', async functio
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
       body: JSON.stringify({
-        access_key: 'cd1f8a1c-1d3d-47ea-bc1d-3c2f1a0a6d2e',
+        access_key: '05c355e2-3bba-4da5-9c98-ea4545eb2ac8',
         subject: '[나 바꾸기] 의견 보내기',
         from_name: '나 바꾸기',
         '작성일': new Date().toLocaleString('ko-KR'),
@@ -84,7 +84,7 @@ document.getElementById('feedbackForm').addEventListener('submit', async functio
         '의견 내용': message
       })
     });
-    var data = await res.json().catch(function(){ return {}; });
+    var data = await res.json();
     if (data.success) {
       status.className = 'status ok';
       status.textContent = '의견이 잘 전달됐습니다. 소중한 의견 감사합니다.';
