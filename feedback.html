@@ -76,20 +76,20 @@ document.getElementById('feedbackForm').addEventListener('submit', async functio
       body: JSON.stringify({
         access_key: 'cd1f8a1c-1d3d-47ea-bc1d-3c2f1a0a6d2e',
         subject: '[나 바꾸기] 의견 보내기',
-        from_name: name || '나 바꾸기 의견',
-        name: name || '(미입력)',
-        email: email || '(미입력)',
-        replyto: email || undefined,
-        category: category || '(미선택)',
-        message: message
+        from_name: '나 바꾸기',
+        '작성일': new Date().toLocaleString('ko-KR'),
+        '이름 또는 카페 닉네임': name || '(미입력)',
+        '답장받을 이메일': email || '(미입력)',
+        '의견 종류': category || '(미선택)',
+        '의견 내용': message
       })
     });
     var data = await res.json().catch(function(){ return {}; });
-    if (res.ok && data.success) {
+    if (data.success) {
       status.className = 'status ok';
       status.textContent = '의견이 잘 전달됐습니다. 소중한 의견 감사합니다.';
       e.target.reset();
-    } else { throw new Error('send failed'); }
+    } else { throw new Error(data.message || 'send failed'); }
   } catch (err) {
     status.className = 'status err';
     status.textContent = '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
