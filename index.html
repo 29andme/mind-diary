@@ -4,10 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>MIND DIARY · 웹 다이어리</title>
-<!-- 미드나잇 오라클 테마 전용 세리프 서체 (로드되지 않으면 시스템 세리프로 대체) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Serif+KR:wght@400;600&display=swap">
 <style>
   :root {
     --bg: #F6F5F2;
@@ -34,7 +30,7 @@
     --border: #CCE0D2; --text: #1A281E; --muted: #5B7262;
     --accent: #3F6F52; --accent-soft: #DEECE2; --accent-text: #FFFFFF; --orange: #4D8664; --orange-soft: #E4EFE8;
   }
-  /* ── 엑셀 업무 모드: 실제 Excel 리본/시트의 연한 회색(Fluent Neutral) 톤 ── */
+  /* ── 기본(엑셀 업무 모드): 실제 Excel 리본/시트의 연한 회색(Fluent Neutral) 톤 ── */
   [data-theme="excel"] {
     --bg: #F3F2F1; --surface: #FFFFFF; --surface-2: #F3F2F1;
     --border: #D2D0CE; --text: #242424; --muted: #605E5C;
@@ -1061,626 +1057,6 @@
     .top-actions .btn-sm { padding: 5px 7px; font-size: 10.5px; }
     .sync-user-email { font-size: 12.5px; }
   }
-  /* ================================================================
-     🌙 MIDNIGHT ORACLE — 프리미엄(PRO) 테마
-     모든 규칙은 [data-theme="oracle"] 안에서만 동작합니다.
-     (다른 테마·엑셀 모드의 CSS-only 스타일은 건드리지 않습니다)
-     ================================================================ */
-  [data-theme="oracle"] {
-    --bg: #0A0C18;
-    --surface: #151934;
-    --surface-2: #1C2140;
-    --border: rgba(228, 202, 146, 0.26);
-    --text: #F4F0E8;
-    --muted: #A5A8C0;
-    --accent: #E8CA8E;
-    --accent-soft: rgba(232, 202, 142, 0.14);
-    --accent-text: #14172B;
-    --orange: #E9B486;
-    --orange-soft: rgba(233, 180, 134, 0.16);
-    --radius: 16px;
-    --oracle-gold: #E8CA8E;
-    --oracle-gold-deep: #C69C5A;
-    --oracle-ivory: #F4F0E8;
-    --oracle-lav: #A5A8C0;
-    --oracle-glass: rgba(26, 30, 54, 0.68);
-    --oracle-glass-2: rgba(38, 43, 74, 0.55);
-    --oracle-line: rgba(228, 202, 146, 0.28);
-    --oracle-line-soft: rgba(228, 202, 146, 0.16);
-    --oracle-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    color-scheme: dark;
-    background-color: #07080F;
-    background-image:
-      radial-gradient(1180px 860px at 84% -8%, rgba(120, 102, 214, 0.34), transparent 62%),
-      radial-gradient(720px 620px at 97% 6%, rgba(228, 190, 120, 0.16), transparent 64%),
-      radial-gradient(960px 780px at 2% 104%, rgba(72, 96, 190, 0.24), transparent 66%),
-      linear-gradient(168deg, #090B16 0%, #151934 46%, #0A0C18 100%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-  }
-  [data-theme="oracle"] body {
-    background: transparent;
-  }
-  [data-theme="oracle"] ::selection { background: rgba(232, 202, 142, 0.30); color: #FFF8E8; }
-  [data-theme="oracle"] ::-webkit-scrollbar { width: 8px; height: 8px; }
-  [data-theme="oracle"] ::-webkit-scrollbar-track { background: transparent; }
-  [data-theme="oracle"] ::-webkit-scrollbar-thumb {
-    background: rgba(228, 202, 146, 0.22); border-radius: 999px;
-  }
-
-  /* ---------- 별빛 · 초승달 장식 레이어 ---------- */
-  .oracle-sky { display: none; }
-  [data-theme="oracle"] .oracle-sky {
-    display: block; position: fixed; inset: 0; z-index: 0;
-    pointer-events: none; overflow: hidden;
-  }
-  .oracle-sky svg { display: block; width: 100%; height: 100%; }
-  [data-theme="oracle"] .main-container { position: relative; z-index: 1; }
-
-  /* ---------- 헤더 ---------- */
-  .brand-moon, .brand-edition { display: none; }
-  [data-theme="oracle"] .top-bar {
-    background: linear-gradient(180deg, rgba(8, 10, 20, 0.94) 0%, rgba(10, 12, 24, 0.66) 100%);
-    backdrop-filter: blur(18px) saturate(130%);
-    -webkit-backdrop-filter: blur(18px) saturate(130%);
-    border-bottom: 1px solid rgba(228, 202, 146, 0.18);
-  }
-  [data-theme="oracle"] .brand-moon {
-    display: inline-flex; align-items: center; align-self: center;
-    color: var(--oracle-gold);
-    filter: drop-shadow(0 0 7px rgba(232, 202, 142, 0.45));
-  }
-  [data-theme="oracle"] .brand-moon svg { width: 19px; height: 19px; display: block; }
-  [data-theme="oracle"] .brand-title {
-    font-family: "Cormorant Garamond", Hahmlet, "Noto Serif KR", Georgia, "Times New Roman", serif;
-    font-size: 22px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
-    color: var(--oracle-ivory); line-height: 1.15; white-space: nowrap;
-  }
-  [data-theme="oracle"] .brand-sub {
-    font-size: 11.5px; color: var(--oracle-lav); letter-spacing: 0.05em;
-  }
-  [data-theme="oracle"] .brand-edition {
-    display: inline-block; align-self: center;
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: 9.5px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase;
-    color: rgba(232, 202, 142, 0.78); padding-left: 10px; margin-left: 2px;
-    border-left: 1px solid rgba(228, 202, 146, 0.28);
-  }
-  @media (max-width: 620px) {
-    [data-theme="oracle"] .brand-edition { display: none; }
-  }
-  @media (max-width: 430px) {
-    [data-theme="oracle"] .brand-title {
-      font-size: 17.5px; letter-spacing: 0.1em; white-space: nowrap;
-    }
-    [data-theme="oracle"] .brand-moon svg { width: 16px; height: 16px; }
-    [data-theme="oracle"] .brand-sub { font-size: 11px; }
-  }
-  /* 아주 좁은 화면(≤360px): 세리프 타이틀이 두 줄로 늘어나지 않도록 */
-  @media (max-width: 340px) {
-    [data-theme="oracle"] .top-bar { gap: 6px; flex-wrap: wrap; }
-    [data-theme="oracle"] .brand-title { font-size: 15.5px; letter-spacing: 0.05em; }
-    [data-theme="oracle"] .brand-moon { display: none; }
-    [data-theme="oracle"] .brand-sub { font-size: 10.5px; white-space: nowrap; }
-    [data-theme="oracle"] .top-actions .btn-sm { padding: 4px 6px; font-size: 10px; }
-  }
-  [data-theme="oracle"] .top-bar .btn {
-    background: rgba(255, 255, 255, 0.045); color: var(--oracle-ivory);
-    border: 1px solid rgba(228, 202, 146, 0.30); border-radius: 999px;
-    letter-spacing: 0.01em;
-  }
-  [data-theme="oracle"] .top-bar .btn:hover {
-    background: rgba(232, 202, 142, 0.14); border-color: rgba(228, 202, 146, 0.55);
-  }
-  [data-theme="oracle"] .top-bar .btn.is-active,
-  [data-theme="oracle"] .top-actions .btn-sm:active {
-    background: rgba(232, 202, 142, 0.22); color: #FFECC6;
-    border-color: rgba(232, 202, 142, 0.62);
-  }
-  [data-theme="oracle"] .affirm-pill {
-    border-color: rgba(233, 180, 134, 0.35);
-    background: rgba(233, 180, 134, 0.14); color: #F3C79E;
-  }
-  [data-theme="oracle"] .timer-pill { box-shadow: 0 8px 20px -12px rgba(232, 202, 142, 0.8); }
-
-  /* ---------- 모바일 탭 · 뷰 전환 ---------- */
-  [data-theme="oracle"] .mobile-tabs {
-    background: rgba(10, 12, 24, 0.88);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(228, 202, 146, 0.14);
-  }
-  [data-theme="oracle"] .tab-btn {
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(228, 202, 146, 0.18);
-    color: var(--oracle-lav); border-radius: 12px;
-  }
-  [data-theme="oracle"] .tab-btn.active {
-    background: linear-gradient(180deg, #F1DAAA 0%, #DFBC78 100%);
-    color: #17182A; border-color: rgba(255, 242, 214, 0.75);
-    box-shadow: 0 8px 20px -12px rgba(232, 202, 142, 0.85);
-  }
-
-  /* ---------- 속지 서랍 · 칩 ---------- */
-  [data-theme="oracle"] .deco-drawer {
-    background: rgba(12, 15, 30, 0.94);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid rgba(228, 202, 146, 0.18);
-    box-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.95);
-  }
-  [data-theme="oracle"] .hl-bar {
-    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(228, 202, 146, 0.18);
-  }
-  [data-theme="oracle"] .hl-swatch { border-color: rgba(255, 255, 255, 0.32); }
-  [data-theme="oracle"] .hl-swatch.active {
-    box-shadow: 0 0 0 2px var(--oracle-gold); transform: scale(1.08);
-  }
-  [data-theme="oracle"] .deco-chip {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(228, 202, 146, 0.22);
-    color: var(--oracle-ivory);
-  }
-  [data-theme="oracle"] .deco-chip:hover { background: rgba(232, 202, 142, 0.14); }
-  [data-theme="oracle"] .deco-chip.active:not([data-theme="oracle"]) {
-    background: linear-gradient(180deg, #F1DAAA 0%, #DFBC78 100%);
-    color: #17182A; border-color: rgba(255, 242, 214, 0.8);
-  }
-  /* PRO 테마 칩은 어떤 테마에서도 프리미엄 티가 나도록 */
-  #themeChoices .deco-chip[data-theme="oracle"] {
-    display: inline-flex; align-items: center; gap: 6px; line-height: 1.25;
-    background: linear-gradient(135deg, #191E3A 0%, #2B2350 58%, #3A2C4A 100%);
-    color: #F1DCAC; border: 1px solid rgba(228, 202, 146, 0.48);
-    box-shadow: 0 8px 20px -14px rgba(16, 16, 34, 0.9);
-  }
-  #themeChoices .deco-chip[data-theme="oracle"]:hover {
-    border-color: rgba(228, 202, 146, 0.85); color: #FFF0CC;
-  }
-  #themeChoices .deco-chip[data-theme="oracle"].active {
-    background: linear-gradient(135deg, #F4DFB2 0%, #DDB870 60%, #C99E5C 100%);
-    color: #17182A; border-color: rgba(255, 246, 222, 0.9);
-    box-shadow: 0 0 0 1px rgba(232, 202, 142, 0.45), 0 10px 24px -12px rgba(232, 202, 142, 0.85);
-  }
-  .pro-badge {
-    font-family: var(--app-font);
-    font-size: 8px; font-weight: 800; letter-spacing: 0.1em; line-height: 1;
-    padding: 2px 5px; border-radius: 999px;
-    background: linear-gradient(135deg, #F8E7BC, #D9B26A); color: #241C08;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
-  }
-  #themeChoices .deco-chip[data-theme="oracle"].active .pro-badge {
-    background: #17182A; color: #F2DCAC; box-shadow: none;
-  }
-
-  /* ---------- 카드 · 유리 질감 ---------- */
-  [data-theme="oracle"] .card,
-  [data-theme="oracle"] .modal-box,
-  [data-theme="oracle"] .week-day-box,
-  [data-theme="oracle"] .routine-card,
-  [data-theme="oracle"] .routine-tracker-box,
-  [data-theme="oracle"] .routine-assign-bar,
-  [data-theme="oracle"] .exec-table-scroll,
-  [data-theme="oracle"] .day-routine-bar {
-    background: linear-gradient(180deg, rgba(46, 52, 90, 0.72) 0%, rgba(22, 26, 48, 0.70) 100%);
-    border: 1px solid var(--oracle-line);
-    backdrop-filter: blur(14px) saturate(120%);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
-    box-shadow: var(--oracle-shadow);
-  }
-  [data-theme="oracle"] .house-area-card {
-    background:
-      linear-gradient(180deg, var(--area-tint, rgba(232, 202, 142, 0.16)) 0%, rgba(20, 24, 44, 0.45) 58%),
-      linear-gradient(180deg, rgba(46, 52, 90, 0.70) 0%, rgba(18, 21, 40, 0.70) 100%) !important;
-    border: 1px solid var(--oracle-line) !important;
-    backdrop-filter: blur(14px) saturate(120%);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
-    box-shadow: var(--oracle-shadow);
-  }
-  [data-theme="oracle"] .house-area-card[data-area-color="#FFF3B0"] { --area-tint: rgba(242, 214, 138, 0.17); }
-  [data-theme="oracle"] .house-area-card[data-area-color="#FADCE0"] { --area-tint: rgba(233, 160, 175, 0.16); }
-  [data-theme="oracle"] .house-area-card[data-area-color="#D8F3DC"] { --area-tint: rgba(140, 205, 160, 0.14); }
-  [data-theme="oracle"] .house-area-card[data-area-color="#D8ECFA"] { --area-tint: rgba(140, 190, 235, 0.14); }
-  [data-theme="oracle"] .house-area-card[data-area-color="#EADCF8"] { --area-tint: rgba(180, 150, 225, 0.16); }
-  [data-theme="oracle"] .house-area-card[data-area-color="#FFE4CC"] { --area-tint: rgba(235, 175, 125, 0.16); }
-  [data-theme="oracle"] .card { padding: 17px; }
-  [data-theme="oracle"] footer {
-    background: var(--oracle-glass) !important;
-    border: 1px solid var(--oracle-line-soft) !important;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  }
-  [data-theme="oracle"] .card-head h3 { color: var(--oracle-ivory); letter-spacing: 0.01em; }
-  [data-theme="oracle"] .sub { color: var(--oracle-lav); }
-  [data-theme="oracle"] .cal-title,
-  [data-theme="oracle"] #houseMonthTitle {
-    font-family: "Cormorant Garamond", Hahmlet, "Noto Serif KR", Georgia, serif;
-    letter-spacing: 0.05em; color: var(--oracle-ivory);
-  }
-
-  /* ---------- 버튼 ---------- */
-  [data-theme="oracle"] .btn {
-    background: rgba(255, 255, 255, 0.045);
-    color: var(--oracle-ivory);
-    border: 1px solid rgba(228, 202, 146, 0.26);
-    border-radius: 10px;
-    white-space: nowrap;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
-  }
-  [data-theme="oracle"] .btn:hover {
-    background: rgba(232, 202, 142, 0.15);
-    border-color: rgba(228, 202, 146, 0.5);
-    color: #FFEBC4;
-  }
-  [data-theme="oracle"] .btn-primary {
-    background: linear-gradient(180deg, #F1DAAA 0%, #DFBC78 100%);
-    color: #17182A; border-color: rgba(255, 242, 214, 0.75);
-    box-shadow: 0 10px 24px -14px rgba(232, 202, 142, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  }
-  [data-theme="oracle"] .btn-primary:hover { filter: brightness(1.06); color: #17182A; }
-  [data-theme="oracle"] .btn-aware {
-    background: rgba(233, 180, 134, 0.16);
-    color: #F3C79E;
-    border: 1px solid rgba(233, 180, 134, 0.55);
-  }
-  [data-theme="oracle"] .btn-aware.is-empty {
-    background: transparent; color: var(--oracle-lav);
-    border-color: rgba(255, 255, 255, 0.16);
-  }
-  [data-theme="oracle"] .del-btn { color: var(--oracle-lav); }
-  [data-theme="oracle"] .del-btn:hover { color: #FFB4B4; }
-
-  /* ---------- 입력칸 ---------- */
-  [data-theme="oracle"] input,
-  [data-theme="oracle"] textarea,
-  [data-theme="oracle"] select,
-  [data-theme="oracle"] .rich-editable { color: var(--oracle-ivory); caret-color: var(--oracle-gold); }
-  [data-theme="oracle"] input::placeholder,
-  [data-theme="oracle"] textarea::placeholder { color: rgba(165, 168, 192, 0.75); }
-  [data-theme="oracle"] .rich-editable:empty::before { color: rgba(165, 168, 192, 0.72); opacity: 1; }
-  [data-theme="oracle"] .hour-input {
-    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
-  }
-  [data-theme="oracle"] input:focus,
-  [data-theme="oracle"] textarea:focus,
-  [data-theme="oracle"] select:focus,
-  [data-theme="oracle"] .rich-editable:focus {
-    outline: none;
-  }
-  [data-theme="oracle"] #houseCustomInput,
-  [data-theme="oracle"] #monthMemoInput,
-  [data-theme="oracle"] #modalTodoTitle,
-  [data-theme="oracle"] #aiCoachQuestionInput,
-  [data-theme="oracle"] .sync-field,
-  [data-theme="oracle"] .house-freq-sel,
-  [data-theme="oracle"] .period-cfg input {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    color: var(--oracle-ivory) !important;
-  }
-  [data-theme="oracle"] #monthMemoInput:focus,
-  [data-theme="oracle"] #modalTodoTitle:focus,
-  [data-theme="oracle"] #aiCoachQuestionInput:focus,
-  [data-theme="oracle"] .sync-field:focus,
-  [data-theme="oracle"] #houseCustomInput:focus {
-    border-color: rgba(232, 202, 142, 0.75) !important;
-    box-shadow: 0 0 0 3px rgba(232, 202, 142, 0.14) !important;
-  }
-  [data-theme="oracle"] option { background: #171B33; color: #F4F0E8; }
-
-  /* ---------- 시간표 ---------- */
-  [data-theme="oracle"] .hour-header {
-    border-top: 1.5px solid var(--oracle-line-soft);
-    border-bottom: 1.5px solid var(--oracle-line-soft);
-    color: var(--oracle-lav);
-  }
-  [data-theme="oracle"] .hour-header > div { border-color: rgba(255, 255, 255, 0.07) !important; }
-  [data-theme="oracle"] .hour-row { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  [data-theme="oracle"] .hour-label { color: var(--oracle-lav); }
-  [data-theme="oracle"] .hour-row.now .hour-label { color: var(--orange); }
-  [data-theme="oracle"] .hour-row.now { background: rgba(233, 180, 134, 0.06); }
-  [data-theme="oracle"] .now-pill { background: var(--orange); color: #23180F; }
-
-  /* ---------- 할 일 · 자각 ---------- */
-  [data-theme="oracle"] .todo-item {
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
-  }
-  [data-theme="oracle"] .todo-item.done { opacity: 0.55; }
-  [data-theme="oracle"] .todo-item input[type="checkbox"] {
-    appearance: none; -webkit-appearance: none;
-    width: 17px; height: 17px; border-radius: 5px;
-    border: 1px solid rgba(228, 202, 146, 0.48);
-    background: rgba(255, 255, 255, 0.05);
-    position: relative; cursor: pointer; flex-shrink: 0;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  [data-theme="oracle"] .todo-item input[type="checkbox"]:checked {
-    background: linear-gradient(180deg, #F1DAAA, #DFBC78);
-    border-color: rgba(255, 242, 214, 0.85);
-  }
-  [data-theme="oracle"] .todo-item input[type="checkbox"]:checked::after {
-    content: ""; position: absolute; left: 5px; top: 1.5px;
-    width: 5px; height: 9px;
-    border: solid #2A2416; border-width: 0 2px 2px 0;
-    transform: rotate(42deg);
-  }
-  [data-theme="oracle"] .aware-chip {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(228, 202, 146, 0.22);
-    color: var(--oracle-ivory);
-  }
-  [data-theme="oracle"] .aware-chip.active {
-    background: rgba(233, 180, 134, 0.18);
-    border-color: rgba(233, 180, 134, 0.72);
-    color: #F8D3AC;
-  }
-  [data-theme="oracle"] .aware-footer {
-    background: rgba(20, 24, 46, 0.97);
-    border-top: 1px solid var(--oracle-line-soft);
-  }
-  [data-theme="oracle"] .day-routine-bar { border-radius: 12px; }
-  [data-theme="oracle"] .day-routine-bar-head { color: var(--oracle-lav); }
-  [data-theme="oracle"] .day-routine-chip {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(228, 202, 146, 0.2);
-    color: var(--oracle-ivory);
-    border-radius: 999px;
-  }
-  [data-theme="oracle"] .day-routine-chip:hover {
-    background: rgba(232, 202, 142, 0.16); border-color: rgba(228, 202, 146, 0.5);
-  }
-  [data-theme="oracle"] .day-routine-chip.added { opacity: 0.55; }
-  [data-theme="oracle"] .day-routine-chip span[style*="color"] { color: var(--oracle-lav) !important; }
-  [data-theme="oracle"] .todo-area-badge,
-  [data-theme="oracle"] .routine-area-tag {
-    background: rgba(255, 255, 255, 0.07) !important;
-    color: var(--oracle-lav) !important;
-    border: 1px solid rgba(228, 202, 146, 0.2);
-    border-radius: 999px;
-  }
-  [data-theme="oracle"] .todo-area-badge span[style*="color"],
-  [data-theme="oracle"] .routine-area-tag span[style*="color"] { color: var(--oracle-lav) !important; }
-  [data-theme="oracle"] .routine-area-item:hover,
-  [data-theme="oracle"] .routine-area-item.selected { background: var(--accent-soft); }
-  [data-theme="oracle"] .routine-area-item-freq {
-    background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.12);
-    color: var(--oracle-lav);
-  }
-  [data-theme="oracle"] .routine-assign-day {
-    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(228, 202, 146, 0.2);
-    color: var(--oracle-lav);
-  }
-  [data-theme="oracle"] .routine-assign-all {
-    background: rgba(255, 255, 255, 0.06); border-color: rgba(228, 202, 146, 0.24);
-    color: var(--oracle-ivory);
-  }
-  [data-theme="oracle"] .week-routine-line { color: var(--oracle-ivory); }
-  [data-theme="oracle"] .week-routine-line-txt {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: var(--oracle-ivory) !important;
-    border-left-color: rgba(232, 202, 142, 0.6) !important;
-  }
-  [data-theme="oracle"] .week-routine-line-rm:hover { background: rgba(255, 255, 255, 0.1); }
-
-  /* ---------- 달력 ---------- */
-  [data-theme="oracle"] .cal-grid { gap: 3px; }
-  [data-theme="oracle"] .cal-dow { color: var(--oracle-lav); }
-  [data-theme="oracle"] .cal-dow.sun { color: #FF9A9A; }
-  [data-theme="oracle"] .cal-dow.sat { color: #93BCFF; }
-  [data-theme="oracle"] .cal-cell {
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 9px;
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  [data-theme="oracle"] .cal-cell:hover { background: rgba(232, 202, 142, 0.10); }
-  [data-theme="oracle"] .cal-num { color: var(--oracle-ivory); }
-  [data-theme="oracle"] .cal-cell.holiday .cal-num { color: #FF9A9A; }
-  [data-theme="oracle"] .cal-cell.sat:not(.holiday) .cal-num { color: #93BCFF; }
-  [data-theme="oracle"] .cal-cell.today {
-    background: rgba(233, 180, 134, 0.14);
-    border-color: rgba(233, 180, 134, 0.72);
-    box-shadow: 0 0 16px -6px rgba(233, 180, 134, 0.75);
-  }
-  [data-theme="oracle"] .cal-cell.selected {
-    border-color: var(--oracle-gold);
-    box-shadow: 0 0 0 1px rgba(232, 202, 142, 0.55);
-  }
-  [data-theme="oracle"] .cal-holiday-name { color: #FF9A9A; }
-  [data-theme="oracle"] .cal-cell.period-actual {
-    background: rgba(244, 114, 182, 0.16);
-    border-color: rgba(244, 114, 182, 0.42);
-  }
-  [data-theme="oracle"] .cal-cell.period-predicted {
-    border-style: dashed; border-color: rgba(244, 114, 182, 0.42);
-  }
-  [data-theme="oracle"] .period-bar { border-top: 1px dashed rgba(255, 255, 255, 0.12); }
-  [data-theme="oracle"] .period-toggle-btn {
-    background: rgba(244, 114, 182, 0.10);
-    border-color: rgba(244, 114, 182, 0.45); color: #F9A8C4;
-  }
-  [data-theme="oracle"] .period-toggle-btn.active {
-    background: linear-gradient(180deg, #F472B6, #DB2777); color: #FFF3F8;
-    border-color: rgba(255, 205, 226, 0.6);
-  }
-  [data-theme="oracle"] .period-cfg { color: var(--oracle-lav); }
-  [data-theme="oracle"] .cal-note-item { border-radius: 4px; }
-
-  /* ---------- 월간 실행표 ---------- */
-  [data-theme="oracle"] .exec-table { color: var(--oracle-ivory); }
-  [data-theme="oracle"] .exec-table th,
-  [data-theme="oracle"] .exec-table td { border-color: rgba(255, 255, 255, 0.07); }
-  [data-theme="oracle"] .exec-table thead th {
-    background: rgba(255, 255, 255, 0.05) !important;
-    color: var(--oracle-lav) !important;
-  }
-  [data-theme="oracle"] .exec-table thead th.is-today {
-    background: rgba(232, 202, 142, 0.18) !important;
-    color: var(--oracle-gold) !important;
-  }
-  [data-theme="oracle"] .exec-sticky-col { background: rgba(16, 19, 38, 0.92) !important; }
-  [data-theme="oracle"] .exec-table thead th.exec-sticky-col {
-    background: rgba(255, 255, 255, 0.05) !important;
-  }
-  [data-theme="oracle"] .exec-row-title { color: var(--oracle-ivory); }
-  [data-theme="oracle"] .exec-row-sub { color: var(--oracle-lav); }
-  [data-theme="oracle"] .exec-area-circle { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
-  [data-theme="oracle"] .exec-cell-btn { color: rgba(255, 255, 255, 0.22); }
-  [data-theme="oracle"] .exec-cell-btn:hover { background: rgba(255, 255, 255, 0.06); }
-  [data-theme="oracle"] .exec-cell-btn.st-o { color: #8FE3A5; background: rgba(80, 200, 120, 0.14); }
-  [data-theme="oracle"] .exec-cell-btn.st-tri { color: #F7CC83; background: rgba(240, 180, 80, 0.14); }
-  [data-theme="oracle"] .exec-cell-btn.st-x { color: #FF9C9C; background: rgba(230, 90, 90, 0.14); }
-
-  /* ---------- 주간 ---------- */
-  [data-theme="oracle"] .week-day-btn {
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(228, 202, 146, 0.18);
-    color: var(--oracle-ivory); border-radius: 12px;
-  }
-  [data-theme="oracle"] .week-day-btn .wd-name { color: var(--oracle-lav); }
-  [data-theme="oracle"] .week-day-btn:hover { background: rgba(232, 202, 142, 0.12); }
-  [data-theme="oracle"] .week-day-btn.is-today { border-color: rgba(233, 180, 134, 0.7); }
-  [data-theme="oracle"] .week-day-btn.is-today .wd-num { color: var(--orange); }
-  [data-theme="oracle"] .week-day-btn.active {
-    background: linear-gradient(180deg, #F1DAAA 0%, #DFBC78 100%);
-    border-color: rgba(255, 242, 214, 0.8); color: #17182A;
-    box-shadow: 0 8px 20px -12px rgba(232, 202, 142, 0.85);
-  }
-  [data-theme="oracle"] .week-day-btn.active .wd-name { color: rgba(23, 24, 42, 0.7); }
-  [data-theme="oracle"] .week-day-btn.active .wd-num { color: #17182A; }
-  [data-theme="oracle"] .date-pill {
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(228, 202, 146, 0.2); color: var(--oracle-ivory);
-  }
-  [data-theme="oracle"] .date-pill.active {
-    background: linear-gradient(180deg, #F1DAAA, #DFBC78); color: #17182A;
-    border-color: rgba(255, 242, 214, 0.8);
-  }
-  [data-theme="oracle"] .day-box { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
-  [data-theme="oracle"] .day-label { color: var(--oracle-gold); }
-
-  /* ---------- 이번달의 나 (6대 영역) ---------- */
-  [data-theme="oracle"] .house-area-card { border-radius: 16px; }
-  [data-theme="oracle"] .house-area-head { border-bottom-color: rgba(228, 202, 146, 0.18) !important; }
-  [data-theme="oracle"] .house-drag-handle { color: rgba(244, 240, 232, 0.35); }
-  [data-theme="oracle"] .house-title-inp { color: var(--oracle-ivory) !important; }
-  [data-theme="oracle"] .house-title-inp:focus { background: rgba(255, 255, 255, 0.07); }
-  [data-theme="oracle"] .house-title-inp::placeholder { color: rgba(165, 168, 192, 0.7); }
-  [data-theme="oracle"] .house-color-dot { border-color: rgba(255, 255, 255, 0.4); }
-  [data-theme="oracle"] .house-color-pop {
-    background: rgba(18, 22, 42, 0.97);
-    border: 1px solid rgba(228, 202, 146, 0.28);
-    box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.95);
-  }
-  [data-theme="oracle"] .house-push-btn,
-  [data-theme="oracle"] .house-area-card .house-push-btn {
-    background: rgba(255, 255, 255, 0.07) !important;
-    color: var(--oracle-ivory) !important;
-    border: 1px solid rgba(228, 202, 146, 0.28) !important;
-  }
-  [data-theme="oracle"] .house-push-btn:hover {
-    background: rgba(232, 202, 142, 0.2) !important; color: #FFEBC4 !important;
-  }
-  [data-theme="oracle"] .house-img-slot {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1.5px dashed rgba(228, 202, 146, 0.38) !important;
-    color: var(--oracle-lav) !important;
-    border-radius: 12px;
-  }
-  [data-theme="oracle"] .house-img-grid { border-color: rgba(228, 202, 146, 0.2) !important; background: rgba(255, 255, 255, 0.03); }
-  [data-theme="oracle"] .house-img-resize-bar { background: rgba(232, 202, 142, 0.7) !important; }
-  [data-theme="oracle"] .house-affirm-wrap {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border: 1px solid rgba(232, 202, 142, 0.16);
-    border-radius: 12px;
-  }
-  [data-theme="oracle"] .house-affirm-label { color: var(--oracle-gold) !important; }
-  [data-theme="oracle"] .house-affirm-inp { color: var(--oracle-ivory) !important; }
-  [data-theme="oracle"] .house-affirm-inp:empty::before { color: rgba(165, 168, 192, 0.7); }
-  [data-theme="oracle"] .house-act-row {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border-radius: 9px;
-  }
-  [data-theme="oracle"] .house-act-inp {
-    color: var(--oracle-ivory) !important;
-    border-bottom-color: rgba(255, 255, 255, 0.14) !important;
-  }
-  [data-theme="oracle"] .house-freq-sel option { background: #171B33; color: #F4F0E8; }
-  [data-theme="oracle"] .house-area-card > .btn {
-    background: rgba(255, 255, 255, 0.05) !important;
-    border-color: rgba(228, 202, 146, 0.28) !important;
-    color: var(--oracle-gold) !important;
-  }
-  [data-theme="oracle"] .house-area-card > .btn:hover {
-    background: rgba(232, 202, 142, 0.16) !important;
-  }
-  [data-theme="oracle"] .house-img-label { color: var(--oracle-gold) !important; }
-  [data-theme="oracle"] .house-act-hint { color: var(--oracle-lav) !important; opacity: 0.9 !important; }
-  [data-theme="oracle"] #housePresetChips .deco-chip.active {
-    background: rgba(232, 202, 142, 0.18) !important;
-    color: #FFEBC4 !important;
-    border-color: rgba(232, 202, 142, 0.62) !important;
-    box-shadow: inset 0 0 0 1px rgba(232, 202, 142, 0.12);
-  }
-  [data-theme="oracle"] #housePresetChips .deco-chip:not(.active) {
-    background: rgba(255, 255, 255, 0.03) !important;
-    color: var(--oracle-lav) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
-  }
-  [data-theme="oracle"] #houseMonthAffirmInput {
-    font-family: "Noto Serif KR", Hahmlet, "Cormorant Garamond", Georgia, serif;
-    letter-spacing: 0.02em;
-    text-shadow: 0 0 24px rgba(232, 202, 142, 0.28);
-  }
-  [data-theme="oracle"] #housePickCount { color: var(--oracle-gold); }
-
-  /* ---------- 모달 · 동기화 ---------- */
-  [data-theme="oracle"] .modal-backdrop {
-    background: rgba(3, 4, 10, 0.74);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  [data-theme="oracle"] .modal-box { background: rgba(20, 24, 46, 0.94); }
-  [data-theme="oracle"] .modal-box img { border-color: rgba(228, 202, 146, 0.22); }
-  [data-theme="oracle"] #modalAwareFree,
-  [data-theme="oracle"] #modalAwareFree:focus { color: var(--oracle-ivory) !important; }
-  [data-theme="oracle"] #aiCoachBox {
-    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(228, 202, 146, 0.2);
-  }
-  [data-theme="oracle"] .sync-field { background: rgba(255, 255, 255, 0.05) !important; }
-  [data-theme="oracle"] .sync-hint,
-  [data-theme="oracle"] .sync-msg { color: var(--oracle-lav); }
-  [data-theme="oracle"] .sync-msg.ok { color: #9BE0B0; }
-  [data-theme="oracle"] .sync-msg.err { color: #FF9B9B; }
-  [data-theme="oracle"] .sync-divider { color: var(--oracle-lav); }
-  [data-theme="oracle"] .sync-divider::before,
-  [data-theme="oracle"] .sync-divider::after { background: rgba(255, 255, 255, 0.14); }
-  [data-theme="oracle"] .sync-close { color: var(--oracle-lav); }
-  [data-theme="oracle"] .sync-btn.state-saved { border-color: var(--oracle-gold); color: var(--oracle-gold); }
-  [data-theme="oracle"] .sync-btn.state-error { border-color: #FF9B9B; color: #FF9B9B; }
-  [data-theme="oracle"] .google-login-btn {
-    background: rgba(255, 255, 255, 0.94); color: #1F1F1F; border-color: rgba(255, 255, 255, 0.5);
-  }
-  [data-theme="oracle"] #certZoomViewport {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border-color: rgba(228, 202, 146, 0.22) !important;
-  }
-  [data-theme="oracle"] .toast-msg {
-    background: linear-gradient(180deg, #F1DAAA, #DFBC78); color: #17182A;
-    box-shadow: 0 12px 30px -14px rgba(232, 202, 142, 0.85);
-  }
-  [data-theme="oracle"] #feedbackMsg { color: var(--orange); }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   /* ---------- Weekly Identity Spectrum, Day Color Bar & Balance Charts ---------- */
   .week-spectrum-card {
     margin: 8px 0 6px;
@@ -1794,145 +1170,14 @@
 </head>
 <body>
 
-<div class="oracle-sky" aria-hidden="true">
-  <svg viewBox="0 0 1440 960" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <radialGradient id="oracleHalo" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#E8CA8E" stop-opacity="0.42"/>
-        <stop offset="48%" stop-color="#8E7BD8" stop-opacity="0.16"/>
-        <stop offset="100%" stop-color="#8E7BD8" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="oracleNebula" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#6F7FD8" stop-opacity="0.30"/>
-        <stop offset="100%" stop-color="#6F7FD8" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="oracleMoon" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#FBECCB"/>
-        <stop offset="55%" stop-color="#E8CA8E"/>
-        <stop offset="100%" stop-color="#C39A5B"/>
-      </linearGradient>
-      <mask id="oracleCrescentMask">
-        <circle cx="1156" cy="168" r="60" fill="#fff"/>
-        <circle cx="1186" cy="150" r="54" fill="#000"/>
-      </mask>
-      <mask id="oracleCrescentMask2">
-        <circle cx="150" cy="812" r="38" fill="#fff"/>
-        <circle cx="170" cy="800" r="34" fill="#000"/>
-      </mask>
-      <filter id="oracleMoonGlow" x="-60%" y="-60%" width="220%" height="220%">
-        <feGaussianBlur stdDeviation="9"/>
-      </filter>
-    </defs>
-
-    <ellipse cx="1156" cy="168" rx="290" ry="290" fill="url(#oracleHalo)"/>
-    <ellipse cx="120" cy="880" rx="420" ry="300" fill="url(#oracleNebula)"/>
-
-    <g fill="none" stroke="#E8CA8E" stroke-width="1">
-      <circle cx="1156" cy="168" r="96" stroke-opacity="0.24"/>
-      <circle cx="1156" cy="168" r="132" stroke-opacity="0.17"/>
-      <circle cx="1156" cy="168" r="176" stroke-opacity="0.10"/>
-      <ellipse cx="150" cy="812" rx="120" ry="120" stroke-opacity="0.14" stroke-dasharray="2 7"/>
-    </g>
-
-    <circle cx="1156" cy="168" r="60" fill="#E8CA8E" opacity="0.55" filter="url(#oracleMoonGlow)" mask="url(#oracleCrescentMask)"/>
-    <circle cx="1156" cy="168" r="60" fill="url(#oracleMoon)" mask="url(#oracleCrescentMask)"/>
-    <circle cx="150" cy="812" r="38" fill="url(#oracleMoon)" opacity="0.5" mask="url(#oracleCrescentMask2)"/>
-
-    <circle cx="469" cy="150" r="0.7" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="771" cy="353" r="0.7" fill="#F6ECD2" opacity="0.8"/>
-    <circle cx="314" cy="89" r="1.2" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="137" cy="409" r="1.6" fill="#F6ECD2" opacity="0.32"/>
-    <circle cx="326" cy="600" r="0.7" fill="#F6ECD2" opacity="0.6"/>
-    <circle cx="573" cy="930" r="0.7" fill="#F6ECD2" opacity="0.58"/>
-    <circle cx="198" cy="404" r="1.6" fill="#F6ECD2" opacity="0.32"/>
-    <circle cx="447" cy="778" r="0.9" fill="#F6ECD2" opacity="0.31"/>
-    <circle cx="821" cy="185" r="0.7" fill="#F6ECD2" opacity="0.58"/>
-    <circle cx="97" cy="64" r="0.9" fill="#F6ECD2" opacity="0.55"/>
-    <circle cx="765" cy="742" r="1.2" fill="#F6ECD2" opacity="0.6"/>
-    <circle cx="653" cy="291" r="0.9" fill="#F6ECD2" opacity="0.67"/>
-    <circle cx="356" cy="550" r="1.6" fill="#F6ECD2" opacity="0.55"/>
-    <circle cx="497" cy="432" r="1.6" fill="#F6ECD2" opacity="0.84"/>
-    <circle cx="176" cy="403" r="1.0" fill="#F6ECD2" opacity="0.34"/>
-    <circle cx="704" cy="45" r="0.7" fill="#F6ECD2" opacity="0.71"/>
-    <circle cx="824" cy="834" r="1.0" fill="#F6ECD2" opacity="0.45"/>
-    <circle cx="507" cy="477" r="1.2" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="141" cy="263" r="0.7" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="1007" cy="619" r="1.2" fill="#F6ECD2" opacity="0.42"/>
-    <circle cx="557" cy="639" r="0.7" fill="#F6ECD2" opacity="0.81"/>
-    <circle cx="514" cy="585" r="1.2" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="1102" cy="130" r="0.9" fill="#F6ECD2" opacity="0.49"/>
-    <circle cx="1314" cy="477" r="0.9" fill="#F6ECD2" opacity="0.52"/>
-    <circle cx="790" cy="842" r="1.2" fill="#F6ECD2" opacity="0.77"/>
-    <circle cx="404" cy="400" r="1.0" fill="#F6ECD2" opacity="0.66"/>
-    <circle cx="550" cy="226" r="0.7" fill="#F6ECD2" opacity="0.36"/>
-    <circle cx="338" cy="228" r="1.2" fill="#F6ECD2" opacity="0.75"/>
-    <circle cx="268" cy="274" r="0.9" fill="#F6ECD2" opacity="0.5"/>
-    <circle cx="534" cy="543" r="0.9" fill="#F6ECD2" opacity="0.66"/>
-    <circle cx="742" cy="591" r="0.7" fill="#F6ECD2" opacity="0.52"/>
-    <circle cx="1248" cy="907" r="1.6" fill="#F6ECD2" opacity="0.49"/>
-    <circle cx="576" cy="106" r="1.2" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="104" cy="205" r="0.9" fill="#F6ECD2" opacity="0.32"/>
-    <circle cx="863" cy="105" r="1.6" fill="#F6ECD2" opacity="0.34"/>
-    <circle cx="152" cy="351" r="0.7" fill="#F6ECD2" opacity="0.29"/>
-    <circle cx="304" cy="363" r="1.0" fill="#F6ECD2" opacity="0.82"/>
-    <circle cx="866" cy="456" r="0.7" fill="#F6ECD2" opacity="0.76"/>
-    <circle cx="1422" cy="448" r="1.2" fill="#F6ECD2" opacity="0.44"/>
-    <circle cx="213" cy="716" r="1.0" fill="#F6ECD2" opacity="0.54"/>
-    <circle cx="993" cy="495" r="0.9" fill="#F6ECD2" opacity="0.82"/>
-    <circle cx="760" cy="146" r="1.6" fill="#F6ECD2" opacity="0.8"/>
-    <circle cx="1088" cy="289" r="0.7" fill="#F6ECD2" opacity="0.67"/>
-    <circle cx="380" cy="354" r="0.9" fill="#F6ECD2" opacity="0.46"/>
-    <circle cx="325" cy="519" r="1.6" fill="#F6ECD2" opacity="0.45"/>
-    <circle cx="326" cy="774" r="0.9" fill="#F6ECD2" opacity="0.73"/>
-    <circle cx="1173" cy="706" r="0.9" fill="#F6ECD2" opacity="0.37"/>
-    <circle cx="710" cy="698" r="0.7" fill="#F6ECD2" opacity="0.72"/>
-    <circle cx="680" cy="191" r="1.6" fill="#F6ECD2" opacity="0.82"/>
-    <circle cx="645" cy="893" r="1.0" fill="#F6ECD2" opacity="0.82"/>
-    <circle cx="527" cy="216" r="0.9" fill="#F6ECD2" opacity="0.53"/>
-    <circle cx="489" cy="464" r="1.6" fill="#F6ECD2" opacity="0.75"/>
-    <circle cx="691" cy="624" r="0.7" fill="#F6ECD2" opacity="0.75"/>
-    <circle cx="179" cy="375" r="0.9" fill="#F6ECD2" opacity="0.54"/>
-    <circle cx="262" cy="753" r="1.0" fill="#F6ECD2" opacity="0.3"/>
-    <circle cx="1355" cy="689" r="1.2" fill="#F6ECD2" opacity="0.49"/>
-    <circle cx="1356" cy="692" r="0.9" fill="#F6ECD2" opacity="0.85"/>
-    <circle cx="47" cy="566" r="1.2" fill="#F6ECD2" opacity="0.73"/>
-    <circle cx="216" cy="788" r="1.2" fill="#F6ECD2" opacity="0.64"/>
-    <circle cx="507" cy="526" r="0.9" fill="#F6ECD2" opacity="0.26"/>
-    <circle cx="1146" cy="694" r="0.7" fill="#F6ECD2" opacity="0.57"/>
-    <circle cx="1337" cy="418" r="0.9" fill="#F6ECD2" opacity="0.75"/>
-    <circle cx="309" cy="246" r="1.0" fill="#F6ECD2" opacity="0.55"/>
-    <circle cx="1095" cy="316" r="1.6" fill="#F6ECD2" opacity="0.5"/>
-    <circle cx="195" cy="867" r="1.0" fill="#F6ECD2" opacity="0.79"/>
-    <circle cx="951" cy="777" r="1.6" fill="#F6ECD2" opacity="0.5"/>
-    <circle cx="1315" cy="482" r="1.6" fill="#F6ECD2" opacity="0.34"/>
-    <circle cx="735" cy="832" r="0.9" fill="#F6ECD2" opacity="0.62"/>
-    <circle cx="1113" cy="149" r="0.9" fill="#F6ECD2" opacity="0.53"/>
-    <circle cx="1041" cy="533" r="1.0" fill="#F6ECD2" opacity="0.66"/>
-    <circle cx="764" cy="463" r="0.7" fill="#F6ECD2" opacity="0.78"/>
-    <circle cx="89" cy="189" r="0.7" fill="#F6ECD2" opacity="0.71"/>
-    <circle cx="731" cy="538" r="0.7" fill="#F6ECD2" opacity="0.52"/>
-    <circle cx="880" cy="485" r="1.6" fill="#F6ECD2" opacity="0.37"/>
-    <circle cx="403" cy="488" r="1.2" fill="#F6ECD2" opacity="0.55"/>
-    <circle cx="361" cy="502" r="1.0" fill="#F6ECD2" opacity="0.8"/>
-    <circle cx="1279" cy="199" r="1.2" fill="#F6ECD2" opacity="0.33"/>
-    <circle cx="181" cy="425" r="0.7" fill="#F6ECD2" opacity="0.65"/>
-    <path d="M233 120H247M240 113V127" stroke="#EED9A6" stroke-width="1.1" stroke-linecap="round" opacity="0.5"/>
-    <path d="M554 760H566M560 754V766" stroke="#EED9A6" stroke-width="1.1" stroke-linecap="round" opacity="0.42"/>
-    <path d="M975 640H985M980 635V645" stroke="#EED9A6" stroke-width="1.1" stroke-linecap="round" opacity="0.36"/>
-    <path d="M1292 470H1308M1300 462V478" stroke="#EED9A6" stroke-width="1.1" stroke-linecap="round" opacity="0.45"/>
-    <path d="M115 600H125M120 595V605" stroke="#EED9A6" stroke-width="1.1" stroke-linecap="round" opacity="0.3"/>
-  </svg>
-</div>
-
 <!-- Header -->
 <header class="top-bar">
   <div class="brand-group">
-    <span class="brand-moon" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><mask id="brandCrescentMask"><circle cx="12" cy="12" r="8.2" fill="#fff"/><circle cx="16.4" cy="8.8" r="7.4" fill="#000"/></mask></defs><circle cx="12" cy="12" r="8.2" fill="currentColor" mask="url(#brandCrescentMask)"/><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="0.7"/></svg></span>
     <div class="brand-title">MIND DIARY</div>
     <div class="brand-sub" id="headerDateStr">2026년 12월 11일 금요일</div>
-    <span class="brand-edition" aria-hidden="true">Midnight Oracle · Edition 02</span>
   </div>
   <div class="top-actions">
+    <button class="btn btn-sm" id="openGuideBtn" title="다이어리 사용법">❓ 사용법</button>
     <button class="btn btn-sm sync-btn" id="syncBtn" title="클라우드 동기화">☁️ 로그인</button>
     <button class="btn btn-sm" id="makeCertBtn">📸 인증카드</button>
     <button class="btn btn-sm" id="toggleDecoBtn">🎨</button>
@@ -1949,11 +1194,10 @@
 <div class="deco-drawer" id="decoDrawer">
   <div style="font-size:11.5px; font-weight:700; color:var(--muted);">속지 테마</div>
   <div class="deco-row" id="themeChoices">
-    <button class="deco-chip" data-theme="oracle">🌙 미드나잇 오라클 <span class="pro-badge">PRO</span></button>
+    <button class="deco-chip" data-theme="excel">기본</button>
     <button class="deco-chip" data-theme="mocha">🤎 모카 베이지</button>
     <button class="deco-chip" data-theme="pink">🌸 러블리 핑크</button>
     <button class="deco-chip" data-theme="green">🌿 보타닉 그린</button>
-    <button class="deco-chip" data-theme="excel">📊 엑셀 업무 모드</button>
   </div>
   <div style="font-size:11.5px; font-weight:700; color:var(--muted);">글씨체</div>
   <div class="deco-row" id="fontChoices" style="margin-bottom:0;">
@@ -2132,6 +1376,48 @@
     <p style="margin:0 0 4px; font-size:10px; color:var(--muted);">쓰시면서 불편한 점이나 바라는 점이 있나요?</p>
     <button class="btn btn-primary btn-sm" id="openFeedbackBtn" style="font-size:10px; padding:3px 9px;">✉️ 의견 보내기</button>
   </footer>
+</div>
+
+<!-- 사용법 안내 모달 -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal-box" style="max-width:460px; max-height:82vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:15px;">📖 MIND DIARY 1분 사용법</strong>
+      <button type="button" class="del-btn" id="closeGuideBtn" style="touch-action:manipulation;">×</button>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin:0 0 12px; line-height:1.5;">
+      이 다이어리는 <strong>'해야 할 일'을 몰아치는 도구가 아니라</strong>, 원하는 나의 모습을 정하고 실행해 보며 <strong>실행하지 못한 내 마음까지 다정하게 자각하는</strong> 공간이에요.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; line-height:1.5; color:var(--text);">
+      <div style="padding:10px 12px; border-radius:10px; background:var(--accent-soft);">
+        <strong>0. 처음 오셨다면 ☁️ 로그인부터!</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">오른쪽 위 <strong>☁️ 로그인</strong>에서 구글·카카오·이메일로 로그인해 두시면 PC와 폰 어디서 열어도 내 기록이 안전하게 이어져요.</span>
+      </div>
+      <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);">
+        <strong>1. 🧭 이번달의 나</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">6대 영역(건강·가족·사업·재정 등) 이름을 눌러 내 삶에 맞게 바꾸고, 정체성 확언과 반복 행동 1~3가지를 가볍게 적어보세요. 비전 사진도 올릴 수 있어요.</span>
+      </div>
+      <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);">
+        <strong>2. 🗓️ 주간</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">위에서 만든 행동을 톡 눌러 원하는 요일에 <strong>넣기</strong> 하면 주간 아이덴티티 스펙트럼과 균형 레이더 그래프가 자동으로 채워져요.</span>
+      </div>
+      <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);">
+        <strong>3. ☀️ 일간</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">주간에 배치한 행동이 상단 <strong>📌 오늘의 행동</strong>에 자동으로 내려와요. 시간표에 일정을 적고 <strong>O · △ · X</strong>로 가볍게 체크해 보세요.</span>
+      </div>
+      <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);">
+        <strong>4. 🌿 자각 · 다시 바라볼 일</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">못 한 일 옆 <strong>메모</strong>나 자각 탭의 <strong>🪞 다시 바라볼 일</strong>을 열어 "내가 정말 원해서 하려던 일인가?"를 돌아보세요. <strong>💬 내 마음 물어보기</strong>로 AI 거울 대화도 할 수 있어요.</span>
+      </div>
+      <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2);">
+        <strong>5. 📆 월간 · 📸 인증카드</strong><br>
+        <span style="color:var(--muted); font-size:11.5px;">달력 날짜를 눌러 일정을 적고, 아래 <strong>📊 이번달 실행표</strong>에서 한 달 흐름을 보세요. <strong>📸 인증카드</strong>로 카톡 공유용 이미지도 한 번에 저장돼요.</span>
+      </div>
+    </div>
+    <div style="margin-top:12px; text-align:right;">
+      <button type="button" class="btn btn-primary btn-sm" id="closeGuideFooterBtn">확인했어요</button>
+    </div>
+  </div>
 </div>
 
 <!-- 의견 보내기 모달 -->
@@ -2371,21 +1657,14 @@ const FONT_MAP = {
   hand: 'Gaegu, "Nanum Pen", Pretendard, cursive'
 };
 const THEME_CANVAS = {
+  excel: { bg: "#F3F2F1", card: "#FFFFFF", accent: "#484644", soft: "#EDEBE9", text: "#242424", muted: "#605E5C", orange: "#5A5856" },
   mocha: { bg: "#F6F5F2", card: "#FFFFFF", accent: "#2B2926", soft: "#EFECE6", text: "#1C1B19", muted: "#78756E", orange: "#C86D44" },
   pink:  { bg: "#FAF4F5", card: "#FFFFFF", accent: "#B85068", soft: "#FCE8EE", text: "#321F24", muted: "#84656E", orange: "#D25C76" },
-  green: { bg: "#F3F7F4", card: "#FFFFFF", accent: "#3F6F52", soft: "#DEECE2", text: "#1A281E", muted: "#5B7262", orange: "#4D8664" },
-  excel: { bg: "#F3F2F1", card: "#FFFFFF", accent: "#484644", soft: "#EDEBE9", text: "#242424", muted: "#605E5C", orange: "#5A5856" },
-  oracle: { bg: "#090B16", card: "#151934", accent: "#E8CA8E", soft: "#1C2140", text: "#F4F0E8", muted: "#A5A8C0", orange: "#E9B486" }
+  green: { bg: "#F3F7F4", card: "#FFFFFF", accent: "#3F6F52", soft: "#DEECE2", text: "#1A281E", muted: "#5B7262", orange: "#4D8664" }
 };
-let curTheme = safeGet("nb_theme_v1", "green");
-if (curTheme === "dark") { curTheme = "green"; safeSet("nb_theme_v1", curTheme); }
-// 🌙 미드나잇 오라클 첫 선보임: 저장된 테마가 있어도 이번 버전에서 한 번만 프리미엄 테마로 열어 바로 확인할 수 있게 함
-//    (🎨 속지 테마에서 다른 테마를 누르면 다시는 자동으로 바뀌지 않습니다)
-if (!safeGet("nb_oracle_intro_v1", "")) {
-  curTheme = "oracle";
-  safeSet("nb_theme_v1", curTheme);
-  safeSet("nb_oracle_intro_v1", "done");
-}
+const VALID_THEMES = ["excel", "mocha", "pink", "green"];
+let curTheme = safeGet("nb_theme_v1", "excel");
+if (!VALID_THEMES.includes(curTheme)) { curTheme = "excel"; safeSet("nb_theme_v1", curTheme); }
 let curFont = safeGet("nb_font_v1", "sans");
 
 function applyDeco() {
@@ -2393,7 +1672,7 @@ function applyDeco() {
   document.documentElement.style.setProperty("--app-font", FONT_MAP[curFont] || FONT_MAP.sans);
   document.querySelectorAll("#themeChoices .deco-chip").forEach(b => b.classList.toggle("active", b.dataset.theme === curTheme));
   document.querySelectorAll("#fontChoices .deco-chip").forEach(b => b.classList.toggle("active", b.dataset.font === curFont));
-  // 테마마다 헤더 높이가 조금씩 달라질 수 있어(미드나잇 오라클 세리프 타이틀) 고정 헤더 높이를 다시 잽니다
+  // 테마·웹폰트에 따라 헤더 높이가 조금씩 달라질 수 있어 고정 헤더 높이를 다시 잽니다
   if (typeof syncTopbarHeight === "function") {
     requestAnimationFrame(() => { try { syncTopbarHeight(); } catch (e) {} });
   }
@@ -2490,7 +1769,7 @@ function syncTopbarHeight() {
 }
 syncTopbarHeight();
 window.addEventListener("load", syncTopbarHeight);
-// 웹폰트(미드나잇 오라클 세리프)가 늦게 도착해도 헤더 높이가 어긋나지 않게
+// 웹폰트가 늦게 도착해도 헤더 높이가 어긋나지 않게
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => { try { syncTopbarHeight(); } catch (e) {} });
 }
@@ -4690,6 +3969,25 @@ const closeMonthMemoBtnEl = document.getElementById("closeMonthMemoBtn");
 if (closeMonthMemoBtnEl) closeMonthMemoBtnEl.addEventListener("click", () => { monthMemoOpen = false; renderCalendar(); });
 document.getElementById("addMonthMemoBtn").addEventListener("click", addMonthMemo);
 document.getElementById("monthMemoInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addMonthMemo(); } });
+
+const guideModalEl = document.getElementById("guideModal");
+const openGuideBtnEl = document.getElementById("openGuideBtn");
+const closeGuideBtnEl = document.getElementById("closeGuideBtn");
+const closeGuideFooterBtnEl = document.getElementById("closeGuideFooterBtn");
+if (openGuideBtnEl && guideModalEl) {
+  openGuideBtnEl.addEventListener("click", () => guideModalEl.classList.add("open"));
+}
+if (closeGuideBtnEl && guideModalEl) {
+  closeGuideBtnEl.addEventListener("click", () => guideModalEl.classList.remove("open"));
+}
+if (closeGuideFooterBtnEl && guideModalEl) {
+  closeGuideFooterBtnEl.addEventListener("click", () => guideModalEl.classList.remove("open"));
+}
+if (guideModalEl) {
+  guideModalEl.addEventListener("click", (e) => {
+    if (e.target === guideModalEl) guideModalEl.classList.remove("open");
+  });
+}
 
 // ==================== WEEKLY ====================
 function getMondayOfDate(ds) {
