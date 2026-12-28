@@ -882,6 +882,95 @@
     border-radius: 999px; flex-shrink: 0;
   }
 
+  /* 주간→일간 시간표 연결 */
+  .day-week-goal-banner {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--accent-soft); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 5px 10px; margin-bottom: 6px;
+    font-size: 12px; font-weight: 700; color: var(--accent);
+  }
+  .day-week-goal-banner .gw-label { flex-shrink: 0; white-space: nowrap; }
+  .day-week-goal-banner .gw-text {
+    font-weight: 600; color: var(--text); min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hour-done-toggle {
+    width: 22px; height: 22px; border-radius: 50%; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+    font-family: inherit; flex-shrink: 0; margin-right: 4px;
+    background: var(--surface); color: #fff; transition: background 0.12s, color 0.12s;
+  }
+  .hour-done-toggle[data-done="1"] { color: #fff; }
+  .hour-move-btn {
+    height: 21px; border-radius: 999px; padding: 0 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; line-height: 1; cursor: pointer;
+    font-family: inherit; flex-shrink: 0; margin-right: 4px;
+    background: var(--surface);
+  }
+  .hour-route-chip {
+    display: inline-flex; align-items: center; gap: 2px;
+    border-radius: 999px; padding: 1px 6px; font-size: 9.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0;
+    line-height: 1.3;
+  }
+  .hour-route-chip.is-empty {
+    border: 1px dashed var(--border); background: transparent; color: var(--muted);
+  }
+  .hour-pick-overlay {
+    position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0,0,0,0.38);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .hour-pick-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px; width: min(360px, 100%);
+    max-height: 86vh; overflow-y: auto;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.22);
+    font-family: inherit; color: var(--text);
+  }
+  .hour-pick-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; font-weight: 700; line-height: 1.4; color: var(--text);
+  }
+  .hour-pick-sub { font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 5px 0 9px; }
+  .hour-pick-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  }
+  .hour-pick-time {
+    min-height: 44px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text);
+    font-size: 12px; font-weight: 700; font-family: inherit;
+    cursor: pointer; padding: 0;
+  }
+  .hour-pick-time.is-current { border-width: 2px; }
+  .hour-pick-remove {
+    margin-top: 9px; width: 100%; min-height: 40px; border-radius: 10px;
+    border: 1px solid #E7C4C4; background: #FDECEC; color: #B04141;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .hour-pick-close {
+    margin-top: 6px; width: 100%; min-height: 40px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .routine-time-tag {
+    flex-shrink: 0; font-size: 6.8px; font-weight: 800; line-height: 1.3;
+    padding: 0 3px; border-radius: 3px; white-space: nowrap;
+    -webkit-text-size-adjust: none; text-size-adjust: none;
+  }
+  .routine-assign-time {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .routine-time-select {
+    flex: 1; min-width: 0; font-size: 12px; font-weight: 700; font-family: inherit;
+    padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text);
+  }
+
   /* Awareness Dialog Modal */
   .modal-backdrop {
     display: none; position: fixed; inset: 0; z-index: 999;
@@ -1293,6 +1382,7 @@
           <div class="week-bar" id="dayStrip"></div>
           <button class="btn btn-sm" id="nextDayWeekBtn">▶</button>
         </div>
+        <div id="dayWeekGoalBanner"></div>
         <div id="dayWeekPlanBanner"></div>
         <div class="hour-header">
           <div style="text-align:center;">시간</div>
@@ -1835,6 +1925,95 @@ function ensureDay(ds) {
   }
 }
 
+
+let routineTimes = JSON.parse(safeGet("nb_routine_times_v1", "{}")) || {};
+if (!routineTimes || typeof routineTimes !== "object" || Array.isArray(routineTimes)) routineTimes = {};
+
+function getRoutineHourOnDay(ds, routineKey) {
+  const d = daysData[ds];
+  if (!d || !d.hourMeta || !routineKey) return null;
+  const keys = Object.keys(d.hourMeta);
+  for (let i = 0; i < keys.length; i++) {
+    const m = d.hourMeta[keys[i]];
+    if (m && m.routineKey === routineKey) return keys[i];
+  }
+  return null;
+}
+
+function setRoutineHourStatus(ds, routineKey, done) {
+  const d = daysData[ds];
+  if (!d || !routineKey) return false;
+  const hh = getRoutineHourOnDay(ds, routineKey);
+  if (!hh) return false;
+  if (!d.hourStatus) d.hourStatus = {};
+  if (done) d.hourStatus[hh] = "O";
+  else if (d.hourStatus[hh] === "O" || d.hourStatus[hh] === "done") delete d.hourStatus[hh];
+  return true;
+}
+
+function clearRoutineFromDayHours(ds, routineKey) {
+  const d = daysData[ds];
+  if (!d || !d.hourMeta || !routineKey) return false;
+  let changed = false;
+  Object.keys(d.hourMeta).forEach(hh => {
+    const m = d.hourMeta[hh];
+    if (!m || m.routineKey !== routineKey) return;
+    delete d.hourMeta[hh];
+    if (d.hours) delete d.hours[hh];
+    if (d.hourStatus) delete d.hourStatus[hh];
+    if (d.hourNotes) delete d.hourNotes[hh];
+    changed = true;
+  });
+  if (changed && Object.keys(d.hourMeta).length === 0) delete d.hourMeta;
+  return changed;
+}
+
+function placeRoutineInDayHours(ds, r, hh, source) {
+  if (!hh || !r) return "none";
+  ensureDay(ds);
+  const d = daysData[ds];
+  if (getRoutineHourOnDay(ds, r.key)) return "exists";
+  if (!d.hours) d.hours = {};
+  if (!d.hourMeta) d.hourMeta = {};
+  const slotTxt = stripRichTags(d.hours[hh] || "").trim();
+  const slotMeta = d.hourMeta[hh];
+  if (slotTxt && !(slotMeta && slotMeta.routineKey === r.key)) return "conflict";
+  d.hours[hh] = r.text;
+  d.hourMeta[hh] = { routineKey: r.key, areaTitle: r.areaTitle || "", color: r.color || "", source: source || "week" };
+  if (d.hourStatus && d.hourStatus[hh]) delete d.hourStatus[hh];
+  if (d.hourNotes && d.hourNotes[hh]) delete d.hourNotes[hh];
+  return "placed";
+}
+
+function setRoutineDoneEverywhere(ds, routineKey, done) {
+  if (!routineKey) return;
+  ensureDay(ds);
+  const d = daysData[ds];
+  if (!Array.isArray(d.todos)) d.todos = [];
+  const hh = getRoutineHourOnDay(ds, routineKey);
+  const meta = hh && d.hourMeta ? d.hourMeta[hh] : null;
+  const hourTxt = hh ? stripRichTags((d.hours && d.hours[hh]) || "").trim() : "";
+  let td = d.todos.find(t => (t.routineKey && t.routineKey === routineKey) || (hourTxt && (t.text || "").trim() === hourTxt));
+  if (!td) {
+    const monthR = getMonthRoutines(ds.slice(0, 7)).find(x => x.key === routineKey);
+    td = {
+      text: (monthR && monthR.text) || hourTxt || "",
+      done: !!done,
+      areaTitle: (meta && meta.areaTitle) || (monthR && monthR.areaTitle) || "",
+      color: (meta && meta.color) || (monthR && monthR.color) || "",
+      routineKey: routineKey
+    };
+    d.todos.push(td);
+  }
+  td.done = !!done;
+  if (!routineChecks[ds]) routineChecks[ds] = {};
+  if (done) routineChecks[ds][routineKey] = "O";
+  else if (routineChecks[ds][routineKey] === "O" || routineChecks[ds][routineKey] === true) delete routineChecks[ds][routineKey];
+  setRoutineHourStatus(ds, routineKey, !!done);
+  safeSet("nb_routine_checks_v1", JSON.stringify(routineChecks));
+  safeSet("nb_days_v1", JSON.stringify(daysData));
+}
+
 function updateProgress() {}
 
 // ==================== HIGHLIGHTER MODE ====================
@@ -2084,6 +2263,15 @@ function renderTimeline(scrollToNow = false) {
     const st = data.hourStatus[hh] || "";
     const combinedVal = [data.hours[hh] || "", (data.hourNotes && data.hourNotes[hh]) || ""].filter(Boolean).join(" · ");
     const hasTxt = !!stripRichTags(combinedVal).trim();
+    const hMetaRaw = (data.hourMeta && data.hourMeta[hh]) || null;
+    const hMeta = (hMetaRaw && hasTxt && hMetaRaw.routineKey) ? hMetaRaw : null;
+    const hPal = hMeta ? (getHousePaletteByColor(hMeta.color) || HOUSE_PALETTES["#FB7185"]) : null;
+    let hRoutineTodo = null;
+    if (hMeta) {
+      const curHourTxt = stripRichTags(data.hours[hh] || "").trim();
+      hRoutineTodo = (data.todos || []).find(td => (td.routineKey && td.routineKey === hMeta.routineKey) || (td.text || "").trim() === curHourTxt);
+    }
+    const hDone = hMeta ? (hRoutineTodo ? !!hRoutineTodo.done : st === "O") : false;
 
     inp.dataset.hour = String(h);
     inp.value = combinedVal;
@@ -2093,6 +2281,12 @@ function renderTimeline(scrollToNow = false) {
 
     const taskWrap = document.createElement("div");
     taskWrap.style.cssText = "position:relative; display:flex; align-items:center; min-width:0; border-left:1px solid var(--border);";
+    if (hMeta) {
+      row.classList.add("routine-linked");
+      taskWrap.style.borderLeft = `4px solid ${hPal.border}`;
+      taskWrap.style.background = hPal.soft;
+      taskWrap.style.borderRadius = "0 6px 6px 0";
+    }
     inp.style.borderLeft = "none";
     inp.style.flex = "1";
     inp.style.minWidth = "0";
@@ -2118,6 +2312,40 @@ function renderTimeline(scrollToNow = false) {
       openAwareDialogue(stripRichTags(inp.value).trim() || `${hh}:00 할일`);
     });
     taskWrap.append(inp, btnAware);
+    if (hMeta) {
+      const moveBtn = document.createElement("button");
+      moveBtn.type = "button";
+      moveBtn.className = "hour-move-btn";
+      moveBtn.textContent = "⏰";
+      moveBtn.title = "시간 옮기기";
+      moveBtn.style.border = `1px solid ${hPal.border}`;
+      moveBtn.style.color = hPal.accent;
+      moveBtn.addEventListener("click", () => {
+        openHourPicker(activeDay, {
+          routineKey: hMeta.routineKey,
+          text: stripRichTags(data.hours[hh] || ""),
+          areaTitle: hMeta.areaTitle || "",
+          color: hMeta.color || ""
+        });
+      });
+      const chkBtn = document.createElement("button");
+      chkBtn.type = "button";
+      chkBtn.className = "hour-done-toggle";
+      chkBtn.dataset.done = hDone ? "1" : "0";
+      chkBtn.textContent = hDone ? "✓" : "";
+      chkBtn.title = hDone ? "완료 취소" : "완료 체크";
+      chkBtn.style.border = `1.5px solid ${hPal.border}`;
+      chkBtn.style.background = hDone ? hPal.border : "var(--surface)";
+      chkBtn.addEventListener("click", () => {
+        setRoutineDoneEverywhere(activeDay, hMeta.routineKey, !hDone);
+        renderWeek();
+        renderMonthExecTable();
+        renderDayWeekPlanBanner();
+        renderTodos();
+        renderTimeline();
+      });
+      taskWrap.append(moveBtn, chkBtn);
+    }
 
     const actWrap = document.createElement("div");
     actWrap.style.cssText = "display:flex; align-items:center; justify-content:center; width:82px; flex-shrink:0; border-left:1px solid var(--border); padding:4px 2px;";
@@ -2149,10 +2377,11 @@ function renderTimeline(scrollToNow = false) {
         b.style.borderColor = isOn ? b.dataset.abd : "var(--border)";
         b.style.color = isOn ? b.dataset.acl : "var(--muted)";
       });
-      if (norm === "O") { inp.style.textDecoration = "line-through"; inp.style.color = "var(--muted)"; }
-      else if (norm === "T") { inp.style.textDecoration = "none"; inp.style.color = "var(--orange)"; }
-      else if (norm === "X") { inp.style.textDecoration = "none"; inp.style.color = "var(--muted)"; }
-      else { inp.style.textDecoration = "none"; inp.style.color = "var(--text)"; }
+      const eff = (!norm && hMeta && hRoutineTodo && hRoutineTodo.done) ? "O" : norm;
+      if (eff === "O") { inp.style.textDecoration = "line-through"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
+      else if (eff === "T") { inp.style.textDecoration = "none"; inp.style.color = "var(--orange)"; inp.style.fontWeight = "500"; }
+      else if (eff === "X") { inp.style.textDecoration = "none"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
+      else { inp.style.textDecoration = "none"; inp.style.color = hMeta ? hPal.accent : "var(--text)"; inp.style.fontWeight = hMeta ? "600" : ""; }
     };
     applyStUI(st);
 
@@ -2161,6 +2390,21 @@ function renderTimeline(scrollToNow = false) {
         const cur = data.hourStatus[hh] || "";
         const normCur = cur === "done" ? "O" : cur === "missed" ? "X" : cur;
         const next = normCur === b.dataset.code ? "" : b.dataset.code;
+        if (hMeta) {
+          if (b.dataset.code === "O") {
+            setRoutineDoneEverywhere(activeDay, hMeta.routineKey, next === "O");
+          } else {
+            if (hDone) setRoutineDoneEverywhere(activeDay, hMeta.routineKey, false);
+            data.hourStatus[hh] = next;
+            safeSet("nb_days_v1", JSON.stringify(daysData));
+          }
+          renderWeek();
+          renderMonthExecTable();
+          renderDayWeekPlanBanner();
+          renderTodos();
+          renderTimeline();
+          return;
+        }
         data.hourStatus[hh] = next;
         safeSet("nb_days_v1", JSON.stringify(daysData));
         applyStUI(next);
@@ -2179,6 +2423,7 @@ function renderTimeline(scrollToNow = false) {
       autoResizeLineInput(inp);
       data.hours[hh] = inp.value;
       if (data.hourNotes && data.hourNotes[hh]) delete data.hourNotes[hh];
+      if (hMeta && data.hourMeta && data.hourMeta[hh] && !stripRichTags(inp.value).trim()) delete data.hourMeta[hh];
       refreshAct();
       safeSet("nb_days_v1", JSON.stringify(daysData));
     });
@@ -2230,6 +2475,14 @@ function renderTimeline(scrollToNow = false) {
     });
     row.append(taskWrap, actWrap);
     applyHighlight(row, `hour:${activeDay}:${hh}`);
+    if (hMeta) {
+      const stNow = data.hourStatus[hh] || "";
+      const doneNow = !!(hRoutineTodo && hRoutineTodo.done) || stNow === "O" || stNow === "done";
+      if (doneNow) { inp.style.textDecoration = "line-through"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
+      else if (stNow === "T") { inp.style.textDecoration = "none"; inp.style.color = "var(--orange)"; inp.style.fontWeight = "500"; }
+      else if (stNow === "X") { inp.style.textDecoration = "none"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
+      else { inp.style.textDecoration = "none"; inp.style.color = hPal.accent; inp.style.fontWeight = "600"; }
+    }
     hl.appendChild(row);
     requestAnimationFrame(() => autoResizeLineInput(inp));
   }
@@ -2324,8 +2577,15 @@ function renderDayRoutineBar() {
         color: r.color,
         routineKey: r.key
       });
+      const defHh = routineTimes[r.key];
+      if (defHh) {
+        const placedRes = placeRoutineInDayHours(activeDay, r, defHh, "week");
+        if (placedRes === "conflict") showToast(`${defHh}:00에 다른 일정이 있어 시간표에는 넣지 않았어요`);
+      }
       safeSet("nb_days_v1", JSON.stringify(daysData));
       renderTodos();
+      renderTimeline();
+      renderDayWeekPlanBanner();
     });
     chips.appendChild(btn);
   });
@@ -2348,10 +2608,12 @@ function renderTodos() {
     cb.type = "checkbox"; cb.checked = !!td.done;
     cb.addEventListener("change", () => {
       td.done = cb.checked;
+      let hourSynced = false;
       if (td.routineKey) {
         if (!routineChecks[activeDay]) routineChecks[activeDay] = {};
         if (td.done) routineChecks[activeDay][td.routineKey] = "O";
         else if (routineChecks[activeDay][td.routineKey] === "O" || routineChecks[activeDay][td.routineKey] === true) delete routineChecks[activeDay][td.routineKey];
+        hourSynced = setRoutineHourStatus(activeDay, td.routineKey, td.done);
         safeSet("nb_routine_checks_v1", JSON.stringify(routineChecks));
         renderWeek();
         renderMonthExecTable();
@@ -2359,6 +2621,7 @@ function renderTodos() {
       }
       safeSet("nb_days_v1", JSON.stringify(daysData));
       renderTodos(); updateProgress();
+      if (hourSynced) renderTimeline();
     });
 
     let areaBadge = null;
@@ -2415,10 +2678,12 @@ function renderTodos() {
       if (td.routineKey) {
         if (!Array.isArray(data.dismissedRoutines)) data.dismissedRoutines = [];
         if (!data.dismissedRoutines.includes(td.routineKey)) data.dismissedRoutines.push(td.routineKey);
+        clearRoutineFromDayHours(activeDay, td.routineKey);
       }
       data.todos.splice(idx, 1);
       safeSet("nb_days_v1", JSON.stringify(daysData));
       renderTodos(); updateProgress();
+      if (td.routineKey) { renderDayWeekPlanBanner(); renderTimeline(); }
     });
 
     if (areaBadge) item.append(cb, areaBadge, inp, awareBadgesWrap, awareBtn, del);
@@ -2506,8 +2771,30 @@ function carryOverActionToTomorrow(fromDs, item) {
   renderWeek();
 }
 
+function renderDayWeekGoalBanner() {
+  const el = document.getElementById("dayWeekGoalBanner");
+  if (!el) return;
+  const mon = getMondayOfDate(activeDay);
+  const w = Array.isArray(weeks) ? weeks.find(x => x && x.startDate === mon) : null;
+  const goal = w && w.goal ? stripRichTags(w.goal).replace(/\s+/g, " ").trim() : "";
+  if (!goal) { el.innerHTML = ""; return; }
+  el.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "day-week-goal-banner";
+  box.title = goal;
+  const lb = document.createElement("span");
+  lb.className = "gw-label";
+  lb.textContent = "🎯 이번 주 목표:";
+  const tx = document.createElement("span");
+  tx.className = "gw-text";
+  tx.textContent = goal;
+  box.append(lb, tx);
+  el.appendChild(box);
+}
+
 function renderDayWeekPlanBanner() {
   const el = document.getElementById("dayWeekPlanBanner");
+  renderDayWeekGoalBanner();
   if (!el) return;
 
   // 주간에서 배치한 행동(routineKey가 있는 항목)만 모으고, 이번달 영역 순서대로 정렬
@@ -2619,6 +2906,29 @@ function renderDayWeekPlanBanner() {
       });
       chip.appendChild(deferBtn);
     }
+
+    // ⏰ 시간표 연결 상태 버튼 (누르면 시간 선택 팝오버)
+    if (it.routineKey) {
+      const placedHour = getRoutineHourOnDay(activeDay, it.routineKey);
+      const timeBtn = document.createElement("button");
+      timeBtn.type = "button";
+      timeBtn.className = "hour-route-chip" + (placedHour ? "" : " is-empty");
+      if (placedHour) {
+        timeBtn.textContent = `⏰ ${placedHour}:00`;
+        timeBtn.title = "시간 옮기기";
+        timeBtn.style.background = pal ? pal.soft : "var(--accent-soft)";
+        timeBtn.style.color = pal ? pal.accent : "var(--accent)";
+        timeBtn.style.border = `1px solid ${pal ? pal.border : "var(--accent)"}`;
+      } else {
+        timeBtn.textContent = "+ 시간 넣기";
+        timeBtn.title = "이 행동을 오늘 시간표에 배치";
+      }
+      timeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openHourPicker(activeDay, it);
+      });
+      chip.appendChild(timeBtn);
+    }
     return chip;
   };
 
@@ -2645,6 +2955,152 @@ function renderDayWeekPlanBanner() {
   }
 
   el.appendChild(wrap);
+}
+
+let hourPickerState = null;
+
+function closeHourPicker() {
+  const ov = document.getElementById("hourPickOverlay");
+  if (ov) ov.remove();
+  hourPickerState = null;
+}
+
+function moveRoutineHourToday(ds, item, newHh) {
+  ensureDay(ds);
+  const d = daysData[ds];
+  if (!d.hours) d.hours = {};
+  if (!d.hourMeta) d.hourMeta = {};
+  const curHh = getRoutineHourOnDay(ds, item.routineKey);
+  const slotTxt = stripRichTags(d.hours[newHh] || "").trim();
+  const slotMeta = d.hourMeta[newHh];
+  if (slotTxt && !(slotMeta && slotMeta.routineKey === item.routineKey)) return "conflict";
+  const todo = (d.todos || []).find(t => t.routineKey === item.routineKey || (t.text || "").trim() === (item.text || "").trim());
+  const curStatus = (curHh && d.hourStatus) ? d.hourStatus[curHh] : "";
+  if (curHh && curHh !== newHh) {
+    delete d.hours[curHh];
+    delete d.hourMeta[curHh];
+    if (d.hourStatus) delete d.hourStatus[curHh];
+    if (d.hourNotes) delete d.hourNotes[curHh];
+  }
+  d.hours[newHh] = (todo && todo.text) ? todo.text : (item.text || "");
+  d.hourMeta[newHh] = {
+    routineKey: item.routineKey,
+    areaTitle: item.areaTitle || "",
+    color: item.color || "",
+    source: "day"
+  };
+  if (curStatus) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[newHh] = curStatus; }
+  safeSet("nb_days_v1", JSON.stringify(daysData));
+  return "placed";
+}
+
+function removeRoutineFromTimetable(ds, item) {
+  const changed = clearRoutineFromDayHours(ds, item.routineKey);
+  if (changed) safeSet("nb_days_v1", JSON.stringify(daysData));
+  return changed;
+}
+
+function openHourPicker(ds, item) {
+  closeHourPicker();
+  if (!ds || !item || !item.routineKey) return;
+  ensureDay(ds);
+  const curHh = getRoutineHourOnDay(ds, item.routineKey);
+  const pal = getHousePaletteByColor(item.color) || HOUSE_PALETTES["#FB7185"];
+
+  const ov = document.createElement("div");
+  ov.id = "hourPickOverlay";
+  ov.className = "hour-pick-overlay";
+  ov.addEventListener("click", (ev) => { if (ev.target === ov) closeHourPicker(); });
+
+  const box = document.createElement("div");
+  box.className = "hour-pick-box";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+
+  const head = document.createElement("div");
+  head.className = "hour-pick-head";
+  const title = document.createElement("span");
+  title.style.cssText = "display:flex; align-items:center; gap:5px; min-width:0;";
+  title.innerHTML = `<span class="routine-dot" style="background:${pal.accent}; flex-shrink:0;"></span><span style="color:${pal.accent}; flex-shrink:0;">${escapeHtml(item.areaTitle || "")}</span><span style="min-width:0; overflow-wrap:anywhere;">${escapeHtml(item.text || "")}</span>`;
+  const xBtn = document.createElement("button");
+  xBtn.type = "button";
+  xBtn.textContent = "×";
+  xBtn.title = "닫기";
+  xBtn.style.cssText = "border:none; background:transparent; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; font-family:inherit; flex-shrink:0; padding:2px 4px;";
+  xBtn.addEventListener("click", closeHourPicker);
+  head.append(title, xBtn);
+
+  const sub = document.createElement("div");
+  sub.className = "hour-pick-sub";
+  sub.textContent = curHh
+    ? `지금 ${curHh}:00에 있어요 · 다른 시간을 누르면 오늘 하루만 옮겨져요`
+    : "시간을 누르면 오늘 시간표에 들어가요 (오늘 하루만 적용)";
+
+  const grid = document.createElement("div");
+  grid.className = "hour-pick-grid";
+  for (let h = 5; h <= 24; h++) {
+    const hh = String(h).padStart(2, "0");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hour-pick-time" + (curHh === hh ? " is-current" : "");
+    b.dataset.hour = hh;
+    b.textContent = `${hh}:00`;
+    if (curHh === hh) {
+      b.style.background = pal.accent;
+      b.style.borderColor = pal.accent;
+      b.style.color = pickContrastText(pal.accent);
+    }
+    b.addEventListener("click", () => {
+      if (curHh === hh) { closeHourPicker(); return; }
+      const res = moveRoutineHourToday(ds, item, hh);
+      if (res === "conflict") {
+        showToast(`${hh}:00에 다른 일정이 있어 옮기지 못했어요`);
+        return;
+      }
+      if (res === "placed") {
+        closeHourPicker();
+        renderTimeline();
+        renderDayWeekPlanBanner();
+        renderTodos();
+      }
+    });
+    grid.appendChild(b);
+  }
+
+  box.append(head, sub, grid);
+
+  if (curHh) {
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "hour-pick-remove";
+    rm.textContent = "시간표에서 빼기";
+    rm.addEventListener("click", () => {
+      removeRoutineFromTimetable(ds, item);
+      closeHourPicker();
+      renderTimeline();
+      renderDayWeekPlanBanner();
+      renderTodos();
+    });
+    box.appendChild(rm);
+  }
+
+  const closeB = document.createElement("button");
+  closeB.type = "button";
+  closeB.className = "hour-pick-close";
+  closeB.textContent = "닫기";
+  closeB.addEventListener("click", closeHourPicker);
+  box.appendChild(closeB);
+
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  hourPickerState = { ds, routineKey: item.routineKey };
+}
+
+if (!window._hourPickEscBound) {
+  window._hourPickEscBound = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.getElementById("hourPickOverlay")) closeHourPicker();
+  });
 }
 
 function renderAllDay(scrollToNow = false) {
@@ -3832,10 +4288,11 @@ function renderMonthExecTable() {
                 todo.done = (next === "O");
               }
             });
+            setRoutineHourStatus(ds, r.key, next === "O");
             safeSet("nb_days_v1", JSON.stringify(daysData));
           }
           renderMonthExecTable();
-          if (ds === activeDay) { renderTodos(); renderDayWeekPlanBanner(); }
+          if (ds === activeDay) { renderTimeline(); renderTodos(); renderDayWeekPlanBanner(); }
         });
         td.appendChild(btn);
         tr.appendChild(td);
@@ -3868,7 +4325,7 @@ if (!window._monthCalArrowBound) {
     if (!delta) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable)) return;
-    if (document.querySelector(".modal-backdrop.open")) return;
+    if (document.querySelector(".modal-backdrop.open, #hourPickOverlay")) return;
     const grid = document.getElementById("calGrid");
     if (!grid || !grid.getClientRects().length) return;
 
@@ -4080,19 +4537,69 @@ function toggleRoutineOnWeekDay(curWeek, dayIdx, r, forceState) {
 
   const shouldAdd = (forceState !== undefined) ? forceState : (todoIdx === -1);
 
-  if (shouldAdd && todoIdx === -1) {
-    todos.push({
-      text: r.text,
-      done: !!(routineChecks[ds] && routineChecks[ds][r.key]),
-      areaTitle: r.areaTitle,
-      color: r.color,
-      routineKey: r.key
-    });
-  } else if (!shouldAdd && todoIdx !== -1) {
-    todos.splice(todoIdx, 1);
+  if (shouldAdd) {
+    if (todoIdx === -1) {
+      todos.push({
+        text: r.text,
+        done: !!(routineChecks[ds] && routineChecks[ds][r.key]),
+        areaTitle: r.areaTitle,
+        color: r.color,
+        routineKey: r.key
+      });
+    }
+    // ⏰ 기본 시간이 설정된 루틴은 그 날짜 시간표에도 자동 배치
+    const defHh = routineTimes[r.key];
+    if (defHh && !getRoutineHourOnDay(ds, r.key)) {
+      const placedRes = placeRoutineInDayHours(ds, r, defHh, "week");
+      if (placedRes === "conflict") showToast(`${defHh}:00에 다른 일정이 있어 시간표에는 넣지 않았어요`);
+    }
+  } else {
+    if (todoIdx !== -1) todos.splice(todoIdx, 1);
+    clearRoutineFromDayHours(ds, r.key);
   }
 
   safeSet("nb_days_v1", JSON.stringify(daysData));
+}
+
+function applyRoutineDefaultTimeChange(r, oldHh, newHh) {
+  const res = { moved: 0, placed: 0, cleared: 0, conflict: 0 };
+  if (!r || (oldHh || "") === (newHh || "")) return res;
+  for (let i = 0; i < 7; i++) {
+    const ds = addDaysStr(activeWeekStart, i);
+    const d = daysData[ds];
+    if (!d) continue;
+    const hasTodo = Array.isArray(d.todos) && d.todos.some(td => td.routineKey === r.key || (td.text || "").trim() === r.text);
+    const curHh = getRoutineHourOnDay(ds, r.key);
+    const curMeta = curHh && d.hourMeta ? d.hourMeta[curHh] : null;
+    if (newHh && curHh === newHh) continue;
+    if (!newHh) {
+      if (curHh && curMeta && curMeta.source === "week") { clearRoutineFromDayHours(ds, r.key); res.cleared++; }
+      continue;
+    }
+    if (curHh) {
+      if (curMeta && curMeta.source === "day") continue;
+      const slotTxt = stripRichTags((d.hours && d.hours[newHh]) || "").trim();
+      const slotMeta = d.hourMeta && d.hourMeta[newHh];
+      if (slotTxt && !(slotMeta && slotMeta.routineKey === r.key)) { res.conflict++; continue; }
+      if (!d.hours) d.hours = {};
+      if (!d.hourMeta) d.hourMeta = {};
+      const curStatus = d.hourStatus ? d.hourStatus[curHh] : "";
+      d.hours[newHh] = d.hours[curHh] || r.text;
+      delete d.hours[curHh];
+      if (d.hourStatus) delete d.hourStatus[curHh];
+      if (d.hourNotes) delete d.hourNotes[curHh];
+      delete d.hourMeta[curHh];
+      d.hourMeta[newHh] = { routineKey: r.key, areaTitle: r.areaTitle || "", color: r.color || "", source: "week" };
+      if (curStatus) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[newHh] = curStatus; }
+      res.moved++;
+    } else if (hasTodo) {
+      const placed = placeRoutineInDayHours(ds, r, newHh, "week");
+      if (placed === "placed") res.placed++;
+      else if (placed === "conflict") res.conflict++;
+    }
+  }
+  if (res.moved || res.placed || res.cleared) safeSet("nb_days_v1", JSON.stringify(daysData));
+  return res;
 }
 
 function renderRoutineCardsInto(targetId, ym, curWeek) {
@@ -4143,7 +4650,9 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
       const freqCls = freqText.length >= 3 ? "routine-area-item-freq compact" : "routine-area-item-freq";
       const parts = String(r.text || "").split(",").map(s => s.trim()).filter(Boolean);
       const formattedTxt = (parts.length ? parts : [String(r.text || "")]).map(p => escapeHtml(p)).join("<br>");
-      row.innerHTML = `<span class="${freqCls}">${escapeHtml(freqText)}</span><span class="routine-area-item-txt">${formattedTxt}</span>`;
+      const defHhTag = routineTimes[r.key];
+      const timeTagHtml = defHhTag ? `<span class="routine-time-tag" style="background:${r.soft}; color:${r.accent};">⏰${defHhTag}</span>` : "";
+      row.innerHTML = `<span class="${freqCls}">${escapeHtml(freqText)}</span><span class="routine-area-item-txt">${formattedTxt}</span>${timeTagHtml}`;
       row.addEventListener("click", () => {
         if (selectedWeekRoutineKey === r.key) {
           selectedWeekRoutineKey = null;
@@ -4188,6 +4697,40 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
       });
       bHead.appendChild(closeBtn);
 
+      const bTime = document.createElement("div");
+      bTime.className = "routine-assign-time";
+      const btLabel = document.createElement("span");
+      btLabel.textContent = "⏰ 기본 시간";
+      const tSel = document.createElement("select");
+      tSel.className = "routine-time-select";
+      tSel.setAttribute("aria-label", "루틴 기본 시간");
+      const optNone = document.createElement("option");
+      optNone.value = "";
+      optNone.textContent = "미지정";
+      tSel.appendChild(optNone);
+      for (let th = 5; th <= 23; th++) {
+        const thh = String(th).padStart(2, "0");
+        const op = document.createElement("option");
+        op.value = thh;
+        op.textContent = `${thh}:00`;
+        tSel.appendChild(op);
+      }
+      tSel.value = routineTimes[selR.key] || "";
+      tSel.addEventListener("change", () => {
+        const oldHh = routineTimes[selR.key] || "";
+        const newHh = tSel.value || "";
+        if (newHh) routineTimes[selR.key] = newHh; else delete routineTimes[selR.key];
+        safeSet("nb_routine_times_v1", JSON.stringify(routineTimes));
+        const chRes = applyRoutineDefaultTimeChange(selR, oldHh, newHh);
+        if (chRes.conflict && newHh) showToast(`${newHh}:00에 다른 일정이 있어 ${chRes.conflict}일은 그대로 두었어요`);
+        if (targetId === "weekRoutineTracker") renderWeek();
+        else renderRoutineCardsInto(targetId, ym, curWeek);
+        renderTodos();
+        renderTimeline();
+        renderDayWeekPlanBanner();
+      });
+      bTime.append(btLabel, tSel);
+
       const bBtns = document.createElement("div");
       bBtns.className = "routine-assign-btns";
       const dayNames = ["월","화","수","목","금","토","일"];
@@ -4218,10 +4761,12 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
         pendingAssignDays.clear();
         renderWeek();
         renderTodos();
+        renderTimeline();
+        renderDayWeekPlanBanner();
       });
       bBtns.appendChild(applyBtn);
 
-      bar.append(bHead, bBtns);
+      bar.append(bHead, bTime, bBtns);
       wrap.appendChild(bar);
     }
   }
@@ -4496,9 +5041,10 @@ function renderWeek() {
             const idxInTodos = daysData[ds].todos.indexOf(td);
             if (idxInTodos !== -1) {
               daysData[ds].todos.splice(idxInTodos, 1);
+              if (td.routineKey) clearRoutineFromDayHours(ds, td.routineKey);
               safeSet("nb_days_v1", JSON.stringify(daysData));
               renderWeek();
-              if (ds === activeDay) renderTodos();
+              if (ds === activeDay) { renderTodos(); renderDayWeekPlanBanner(); renderTimeline(); }
             }
           });
           line.append(txtSpan, rmBtn);
@@ -4516,6 +5062,7 @@ document.getElementById("weekGoalInput").addEventListener("input", e => {
   const cur = ensureWeek(activeWeekStart);
   cur.goal = e.target.value;
   safeSet("nb_weeks_v1", JSON.stringify(weeks));
+  if (typeof renderDayWeekGoalBanner === "function") renderDayWeekGoalBanner();
 });
 
 // ==================== CERT CARD GENERATOR ====================
