@@ -940,12 +940,41 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
   }
   .hour-pick-time {
+    position: relative;
     min-height: 44px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--text);
     font-size: 12px; font-weight: 700; font-family: inherit;
     cursor: pointer; padding: 0;
   }
   .hour-pick-time.is-current { border-width: 2px; }
+  .hour-pick-time.has-other { border-style: dashed; }
+  .hour-pick-other-dot {
+    position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--orange); pointer-events: none;
+  }
+  /* 같은 시간 칸에 겹친 기존 일정(아래 줄) */
+  .hour-sub-list {
+    grid-column: 2 / 4; display: flex; flex-direction: column;
+    border-top: 1px dashed var(--border); margin-left: 1px; min-width: 0;
+  }
+  .hour-sub-item {
+    display: flex; align-items: center; gap: 4px; min-height: 30px;
+    padding: 3px 4px 3px 5px; min-width: 0;
+  }
+  .hour-sub-item + .hour-sub-item { border-top: 1px dashed var(--border); }
+  .hour-sub-mark { font-size: 10px; color: var(--muted); flex-shrink: 0; line-height: 1; }
+  .hour-sub-input {
+    flex: 1; min-width: 0; border: none !important; border-radius: 0 !important;
+    background: transparent !important; padding: 3px 2px !important;
+    font-size: 11.5px !important; line-height: 1.4 !important;
+    font-family: inherit; min-height: 24px;
+  }
+  .hour-sub-btn {
+    width: 21px; height: 21px; border-radius: 50%; padding: 0;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    font-size: 10px; font-weight: 700; line-height: 1; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
   .hour-pick-remove {
     margin-top: 9px; width: 100%; min-height: 40px; border-radius: 10px;
     border: 1px solid #E7C4C4; background: #FDECEC; color: #B04141;
@@ -1929,60 +1958,188 @@ function ensureDay(ds) {
 let routineTimes = JSON.parse(safeGet("nb_routine_times_v1", "{}")) || {};
 if (!routineTimes || typeof routineTimes !== "object" || Array.isArray(routineTimes)) routineTimes = {};
 
-function getRoutineHourOnDay(ds, routineKey) {
+// 같은 시간 칸(hh)의 아래(보조 슬롯)에 겹친 기존 일정들이 배열로 쌓인다.
+// d.hourSubItems[hh] = [{ text, meta|null, status, note }]
+// 겹치면 새로 배정한 루틴이 위(기본 슬롯 hours/hoursMeta), 기존 일정이 아래(보조 슬롯)로 내려간다.
+function getHourSubItems(d, hh) {
+  if (!d || !d.hourSubItems) return [];
+  const arr = d.hourSubItems[hh];
+  return Array.isArray(arr) ? arr : [];
+}
+
+function setHourSubItems(d, hh, arr) {
+  if (!d) return;
+  if (!d.hourSubItems) d.hourSubItems = {};
+  if (arr && arr.length) d.hourSubItems[hh] = arr;
+  else delete d.hourSubItems[hh];
+  if (Object.keys(d.hourSubItems).length === 0) delete d.hourSubItems;
+}
+
+function findRoutineHourSlot(ds, routineKey) {
   const d = daysData[ds];
-  if (!d || !d.hourMeta || !routineKey) return null;
-  const keys = Object.keys(d.hourMeta);
-  for (let i = 0; i < keys.length; i++) {
-    const m = d.hourMeta[keys[i]];
-    if (m && m.routineKey === routineKey) return keys[i];
+  if (!d || !routineKey) return null;
+  if (d.hourMeta) {
+    const keys = Object.keys(d.hourMeta);
+    for (let i = 0; i < keys.length; i++) {
+      const m = d.hourMeta[keys[i]];
+      if (m && m.routineKey === routineKey) return { hh: keys[i], subIdx: -1 };
+    }
+  }
+  if (d.hourSubItems) {
+    const keys = Object.keys(d.hourSubItems);
+    for (let i = 0; i < keys.length; i++) {
+      const arr = d.hourSubItems[keys[i]];
+      if (!Array.isArray(arr)) continue;
+      for (let j = 0; j < arr.length; j++) {
+        const it = arr[j];
+        if (it && it.meta && it.meta.routineKey === routineKey) return { hh: keys[i], subIdx: j };
+      }
+    }
   }
   return null;
+}
+
+function getSlotMetaAt(d, loc) {
+  if (!d || !loc) return null;
+  if (loc.subIdx >= 0) {
+    const it = getHourSubItems(d, loc.hh)[loc.subIdx];
+    return (it && it.meta) || null;
+  }
+  return (d.hourMeta && d.hourMeta[loc.hh]) || null;
+}
+
+function getRoutineHourOnDay(ds, routineKey) {
+  const loc = findRoutineHourSlot(ds, routineKey);
+  return loc ? loc.hh : null;
 }
 
 function setRoutineHourStatus(ds, routineKey, done) {
   const d = daysData[ds];
   if (!d || !routineKey) return false;
-  const hh = getRoutineHourOnDay(ds, routineKey);
-  if (!hh) return false;
+  const loc = findRoutineHourSlot(ds, routineKey);
+  if (!loc) return false;
+  if (loc.subIdx >= 0) {
+    const arr = getHourSubItems(d, loc.hh);
+    const it = arr[loc.subIdx];
+    if (!it) return false;
+    if (done) it.status = "O";
+    else if (it.status === "O" || it.status === "done") it.status = "";
+    return true;
+  }
   if (!d.hourStatus) d.hourStatus = {};
-  if (done) d.hourStatus[hh] = "O";
-  else if (d.hourStatus[hh] === "O" || d.hourStatus[hh] === "done") delete d.hourStatus[hh];
+  if (done) d.hourStatus[loc.hh] = "O";
+  else if (d.hourStatus[loc.hh] === "O" || d.hourStatus[loc.hh] === "done") delete d.hourStatus[loc.hh];
+  return true;
+}
+
+// 위(기본 슬롯)에 있던 기존 일정을 아래(보조 슬롯) 맨 앞으로 내린다.
+function demoteMainSlotToSub(d, hh) {
+  if (!d) return false;
+  const mainTxt = (d.hours && d.hours[hh]) || "";
+  if (!stripRichTags(mainTxt).trim()) return false;
+  const item = {
+    text: mainTxt,
+    meta: (d.hourMeta && d.hourMeta[hh]) ? Object.assign({}, d.hourMeta[hh]) : null,
+    status: (d.hourStatus && d.hourStatus[hh]) || "",
+    note: (d.hourNotes && d.hourNotes[hh]) || ""
+  };
+  const subs = getHourSubItems(d, hh).slice();
+  subs.unshift(item);
+  setHourSubItems(d, hh, subs);
+  delete d.hours[hh];
+  if (d.hourMeta) delete d.hourMeta[hh];
+  if (d.hourStatus) delete d.hourStatus[hh];
+  if (d.hourNotes) delete d.hourNotes[hh];
+  return true;
+}
+
+// 아래(보조 슬롯)에 있던 일정을 위(기본 슬롯)로 올린다. 위에 내용이 있으면 그 일정과 자리를 비켜 준다.
+function promoteHourSubItemToMain(d, hh, idx) {
+  if (!d) return false;
+  const subs = getHourSubItems(d, hh).slice();
+  if (!subs.length) return false;
+  if (idx === undefined || idx === null || idx < 0 || idx >= subs.length) idx = 0;
+  const it = subs.splice(idx, 1)[0];
+  if (!it) return false;
+  const mainTxt = (d.hours && d.hours[hh]) || "";
+  if (stripRichTags(mainTxt).trim()) {
+    subs.splice(Math.min(idx, subs.length), 0, {
+      text: mainTxt,
+      meta: (d.hourMeta && d.hourMeta[hh]) ? Object.assign({}, d.hourMeta[hh]) : null,
+      status: (d.hourStatus && d.hourStatus[hh]) || "",
+      note: (d.hourNotes && d.hourNotes[hh]) || ""
+    });
+  }
+  setHourSubItems(d, hh, subs);
+  if (!d.hours) d.hours = {};
+  d.hours[hh] = it.text || "";
+  if (d.hourMeta) delete d.hourMeta[hh];
+  if (it.meta && it.meta.routineKey) {
+    if (!d.hourMeta) d.hourMeta = {};
+    d.hourMeta[hh] = Object.assign({}, it.meta);
+  }
+  if (d.hourStatus) delete d.hourStatus[hh];
+  if (it.status) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[hh] = it.status; }
+  if (d.hourNotes) delete d.hourNotes[hh];
+  if (it.note) { if (!d.hourNotes) d.hourNotes = {}; d.hourNotes[hh] = it.note; }
   return true;
 }
 
 function clearRoutineFromDayHours(ds, routineKey) {
   const d = daysData[ds];
-  if (!d || !d.hourMeta || !routineKey) return false;
+  if (!d || !routineKey) return false;
   let changed = false;
-  Object.keys(d.hourMeta).forEach(hh => {
-    const m = d.hourMeta[hh];
-    if (!m || m.routineKey !== routineKey) return;
-    delete d.hourMeta[hh];
-    if (d.hours) delete d.hours[hh];
-    if (d.hourStatus) delete d.hourStatus[hh];
-    if (d.hourNotes) delete d.hourNotes[hh];
-    changed = true;
-  });
-  if (changed && Object.keys(d.hourMeta).length === 0) delete d.hourMeta;
+  if (d.hourMeta) {
+    Object.keys(d.hourMeta).forEach(hh => {
+      const m = d.hourMeta[hh];
+      if (!m || m.routineKey !== routineKey) return;
+      delete d.hourMeta[hh];
+      if (d.hours) delete d.hours[hh];
+      if (d.hourStatus) delete d.hourStatus[hh];
+      if (d.hourNotes) delete d.hourNotes[hh];
+      changed = true;
+      // 위쪽 루틴이 빠지면 아래에 있던 기존 일정이 원래 자리(위)로 올라온다
+      promoteHourSubItemToMain(d, hh, 0);
+    });
+  }
+  if (d.hourSubItems) {
+    Object.keys(d.hourSubItems).forEach(hh => {
+      const arr = d.hourSubItems[hh];
+      if (!Array.isArray(arr)) return;
+      const kept = arr.filter(it => !(it && it.meta && it.meta.routineKey === routineKey));
+      if (kept.length !== arr.length) {
+        changed = true;
+        setHourSubItems(d, hh, kept);
+      }
+    });
+  }
+  if (d.hourMeta && Object.keys(d.hourMeta).length === 0) delete d.hourMeta;
   return changed;
 }
 
-function placeRoutineInDayHours(ds, r, hh, source) {
+// 루틴을 hh 맨 위(기본 슬롯)에 놓는다. 그 칸에 기존 일정이 있으면 아래(보조 슬롯)로 내려 보존한다.
+function putRoutineAtHourTop(d, hh, r, source, carryStatus, carryNote) {
+  if (!d.hours) d.hours = {};
+  if (!d.hourMeta) d.hourMeta = {};
+  const hadExisting = stripRichTags(d.hours[hh] || "").trim() !== "";
+  if (hadExisting) demoteMainSlotToSub(d, hh);
+  d.hours[hh] = r.text;
+  d.hourMeta[hh] = { routineKey: r.key, areaTitle: r.areaTitle || "", color: r.color || "", source: source || "week" };
+  if (d.hourStatus) delete d.hourStatus[hh];
+  if (d.hourNotes) delete d.hourNotes[hh];
+  if (carryStatus) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[hh] = carryStatus; }
+  if (carryNote) { if (!d.hourNotes) d.hourNotes = {}; d.hourNotes[hh] = carryNote; }
+  return hadExisting;
+}
+
+function placeRoutineInDayHours(ds, r, hh, source, silentToast) {
   if (!hh || !r) return "none";
   ensureDay(ds);
   const d = daysData[ds];
-  if (getRoutineHourOnDay(ds, r.key)) return "exists";
-  if (!d.hours) d.hours = {};
-  if (!d.hourMeta) d.hourMeta = {};
-  const slotTxt = stripRichTags(d.hours[hh] || "").trim();
-  const slotMeta = d.hourMeta[hh];
-  if (slotTxt && !(slotMeta && slotMeta.routineKey === r.key)) return "conflict";
-  d.hours[hh] = r.text;
-  d.hourMeta[hh] = { routineKey: r.key, areaTitle: r.areaTitle || "", color: r.color || "", source: source || "week" };
-  if (d.hourStatus && d.hourStatus[hh]) delete d.hourStatus[hh];
-  if (d.hourNotes && d.hourNotes[hh]) delete d.hourNotes[hh];
-  return "placed";
+  if (findRoutineHourSlot(ds, r.key)) return "exists";
+  const stacked = putRoutineAtHourTop(d, hh, r, source || "week", "", "");
+  if (stacked && !silentToast) showToast(`${hh}:00에 겹친 기존 일정은 아래에 두고 새 루틴을 위에 넣었어요`);
+  return stacked ? "stacked" : "placed";
 }
 
 function setRoutineDoneEverywhere(ds, routineKey, done) {
@@ -1990,9 +2147,19 @@ function setRoutineDoneEverywhere(ds, routineKey, done) {
   ensureDay(ds);
   const d = daysData[ds];
   if (!Array.isArray(d.todos)) d.todos = [];
-  const hh = getRoutineHourOnDay(ds, routineKey);
-  const meta = hh && d.hourMeta ? d.hourMeta[hh] : null;
-  const hourTxt = hh ? stripRichTags((d.hours && d.hours[hh]) || "").trim() : "";
+  const loc = findRoutineHourSlot(ds, routineKey);
+  let meta = null;
+  let hourTxt = "";
+  if (loc) {
+    if (loc.subIdx >= 0) {
+      const subIt = getHourSubItems(d, loc.hh)[loc.subIdx];
+      meta = (subIt && subIt.meta) || null;
+      hourTxt = stripRichTags((subIt && subIt.text) || "").trim();
+    } else {
+      meta = (d.hourMeta && d.hourMeta[loc.hh]) || null;
+      hourTxt = stripRichTags((d.hours && d.hours[loc.hh]) || "").trim();
+    }
+  }
   let td = d.todos.find(t => (t.routineKey && t.routineKey === routineKey) || (hourTxt && (t.text || "").trim() === hourTxt));
   if (!td) {
     const monthR = getMonthRoutines(ds.slice(0, 7)).find(x => x.key === routineKey);
@@ -2243,6 +2410,146 @@ window.addEventListener("resize", () => {
   _lineResizeTimer = setTimeout(autoResizeAllLineInputs, 150);
 });
 
+function appendHourSubItems(row, ds, hh, data, subs) {
+  if (!subs || !subs.length) return;
+  const list = document.createElement("div");
+  list.className = "hour-sub-list";
+  subs.forEach((it, idx) => {
+    if (!it) return;
+    const item = document.createElement("div");
+    item.className = "hour-sub-item";
+    item.dataset.subIdx = String(idx);
+    const meta = (it.meta && it.meta.routineKey) ? it.meta : null;
+    const pal = meta ? (getHousePaletteByColor(meta.color) || HOUSE_PALETTES["#FB7185"]) : null;
+    if (meta) {
+      item.classList.add("is-routine");
+      item.dataset.routineKey = meta.routineKey;
+      item.style.borderLeft = `3px solid ${pal.border}`;
+      item.style.background = pal.soft;
+      item.style.borderRadius = "0 6px 6px 0";
+    }
+    const mark = document.createElement("span");
+    mark.className = "hour-sub-mark";
+    mark.textContent = "↳";
+    mark.title = "같은 시간에 내려온 기존 일정";
+    item.appendChild(mark);
+
+    const subInp = makeRichDiv("hour-sub-input", `${hh}:00 추가 일정`, it.text || "");
+    const st = it.status || "";
+    const subTodo = meta
+      ? (data.todos || []).find(td => (td.routineKey && td.routineKey === meta.routineKey) || (td.text || "").trim() === stripRichTags(it.text || "").trim())
+      : null;
+    const isDone = meta ? (!!(subTodo && subTodo.done) || st === "O" || st === "done") : (st === "O" || st === "done");
+    const applySubTextStyle = (code) => {
+      if (code === "O") { subInp.style.textDecoration = "line-through"; subInp.style.color = "var(--muted)"; subInp.style.fontWeight = "500"; }
+      else if (code === "T") { subInp.style.textDecoration = "none"; subInp.style.color = "var(--orange)"; subInp.style.fontWeight = "500"; }
+      else if (code === "X") { subInp.style.textDecoration = "none"; subInp.style.color = "var(--muted)"; subInp.style.fontWeight = "500"; }
+      else { subInp.style.textDecoration = "none"; subInp.style.color = meta ? pal.accent : "var(--text)"; subInp.style.fontWeight = meta ? "600" : ""; }
+    };
+    applySubTextStyle(isDone ? "O" : (st === "done" ? "O" : (st === "missed" ? "X" : st)));
+    subInp.addEventListener("input", () => {
+      const cur = getHourSubItems(data, hh)[idx];
+      if (!cur) return;
+      cur.text = subInp.value;
+      safeSet("nb_days_v1", JSON.stringify(daysData));
+    });
+    item.appendChild(subInp);
+
+    // ↥ 이 시간 맨 위로 올리기
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "hour-sub-btn hour-sub-up";
+    upBtn.textContent = "↥";
+    upBtn.title = "이 시간 맨 위로 올리기";
+    upBtn.addEventListener("click", () => {
+      if (promoteHourSubItemToMain(data, hh, idx)) {
+        safeSet("nb_days_v1", JSON.stringify(daysData));
+        renderTimeline();
+        renderDayWeekPlanBanner();
+        renderTodos();
+      }
+    });
+    item.appendChild(upBtn);
+
+    if (meta) {
+      const moveBtn = document.createElement("button");
+      moveBtn.type = "button";
+      moveBtn.className = "hour-sub-btn hour-sub-move";
+      moveBtn.textContent = "⏰";
+      moveBtn.title = "시간 옮기기";
+      moveBtn.style.borderColor = pal.border;
+      moveBtn.style.color = pal.accent;
+      moveBtn.addEventListener("click", () => {
+        openHourPicker(ds, {
+          routineKey: meta.routineKey,
+          text: stripRichTags(it.text || ""),
+          areaTitle: meta.areaTitle || "",
+          color: meta.color || ""
+        });
+      });
+      const chk = document.createElement("button");
+      chk.type = "button";
+      chk.className = "hour-sub-btn hour-sub-check";
+      chk.dataset.done = isDone ? "1" : "0";
+      chk.textContent = isDone ? "✓" : "";
+      chk.title = isDone ? "완료 취소" : "완료 체크";
+      chk.style.border = `1.5px solid ${pal.border}`;
+      chk.style.background = isDone ? pal.border : "var(--surface)";
+      chk.style.color = isDone ? "#fff" : "var(--muted)";
+      chk.addEventListener("click", () => {
+        setRoutineDoneEverywhere(ds, meta.routineKey, !isDone);
+        renderWeek();
+        renderMonthExecTable();
+        renderDayWeekPlanBanner();
+        renderTodos();
+        renderTimeline();
+      });
+      item.append(moveBtn, chk);
+    } else {
+      const codes = [["O", "O"], ["T", "△"], ["X", "X"]];
+      codes.forEach(([code, label]) => {
+        const sb = document.createElement("button");
+        sb.type = "button";
+        sb.className = "hour-sub-btn hour-sub-st";
+        sb.textContent = label;
+        sb.dataset.code = code;
+        sb.title = code === "O" ? "완료" : (code === "T" ? "부분 완료" : "못 함");
+        const on = (st === code) || (code === "O" && isDone);
+        if (on) {
+          sb.style.background = code === "O" ? "var(--accent-soft)" : (code === "T" ? "var(--orange-soft)" : "#FDECEC");
+          sb.style.borderColor = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#D97777");
+          sb.style.color = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#C04848");
+        }
+        sb.addEventListener("click", () => {
+          const cur = getHourSubItems(data, hh)[idx];
+          if (!cur) return;
+          const normCur = cur.status === "done" ? "O" : cur.status === "missed" ? "X" : (cur.status || "");
+          cur.status = (normCur === code) ? "" : code;
+          safeSet("nb_days_v1", JSON.stringify(daysData));
+          renderTimeline();
+        });
+        item.appendChild(sb);
+      });
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "hour-sub-btn hour-sub-del";
+      delBtn.textContent = "×";
+      delBtn.title = "이 일정 지우기";
+      delBtn.style.color = "#B04141";
+      delBtn.addEventListener("click", () => {
+        const arr = getHourSubItems(data, hh).slice();
+        arr.splice(idx, 1);
+        setHourSubItems(data, hh, arr);
+        safeSet("nb_days_v1", JSON.stringify(daysData));
+        renderTimeline();
+      });
+      item.appendChild(delBtn);
+    }
+    list.appendChild(item);
+  });
+  row.appendChild(list);
+}
+
 function renderTimeline(scrollToNow = false) {
   ensureDay(activeDay);
   const data = daysData[activeDay];
@@ -2474,6 +2781,7 @@ function renderTimeline(scrollToNow = false) {
       }
     });
     row.append(taskWrap, actWrap);
+    appendHourSubItems(row, activeDay, hh, data, getHourSubItems(data, hh));
     applyHighlight(row, `hour:${activeDay}:${hh}`);
     if (hMeta) {
       const stNow = data.hourStatus[hh] || "";
@@ -2578,10 +2886,7 @@ function renderDayRoutineBar() {
         routineKey: r.key
       });
       const defHh = routineTimes[r.key];
-      if (defHh) {
-        const placedRes = placeRoutineInDayHours(activeDay, r, defHh, "week");
-        if (placedRes === "conflict") showToast(`${defHh}:00에 다른 일정이 있어 시간표에는 넣지 않았어요`);
-      }
+      if (defHh) placeRoutineInDayHours(activeDay, r, defHh, "week");
       safeSet("nb_days_v1", JSON.stringify(daysData));
       renderTodos();
       renderTimeline();
@@ -2965,32 +3270,52 @@ function closeHourPicker() {
   hourPickerState = null;
 }
 
+// 루틴을 지금 자리(위 또는 아래 슬롯)에서 떼어낸다. 위 슬롯에서 빠지면 아래에 있던 일정이 올라온다.
+function detachRoutineFromHours(ds, routineKey) {
+  const d = daysData[ds];
+  if (!d) return null;
+  const loc = findRoutineHourSlot(ds, routineKey);
+  if (!loc) return null;
+  const hh = loc.hh;
+  if (loc.subIdx >= 0) {
+    const arr = getHourSubItems(d, hh).slice();
+    const it = arr.splice(loc.subIdx, 1)[0];
+    setHourSubItems(d, hh, arr);
+    return it ? { text: it.text || "", meta: it.meta || null, status: it.status || "", note: it.note || "" } : null;
+  }
+  const out = {
+    text: (d.hours && d.hours[hh]) || "",
+    meta: (d.hourMeta && d.hourMeta[hh]) ? Object.assign({}, d.hourMeta[hh]) : null,
+    status: (d.hourStatus && d.hourStatus[hh]) || "",
+    note: (d.hourNotes && d.hourNotes[hh]) || ""
+  };
+  if (d.hours) delete d.hours[hh];
+  if (d.hourMeta) delete d.hourMeta[hh];
+  if (d.hourStatus) delete d.hourStatus[hh];
+  if (d.hourNotes) delete d.hourNotes[hh];
+  // 위쪽 루틴이 빠지면 아래에 있던 일정이 원래 자리로 올라온다
+  promoteHourSubItemToMain(d, hh, 0);
+  return out;
+}
+
 function moveRoutineHourToday(ds, item, newHh) {
   ensureDay(ds);
   const d = daysData[ds];
-  if (!d.hours) d.hours = {};
-  if (!d.hourMeta) d.hourMeta = {};
-  const curHh = getRoutineHourOnDay(ds, item.routineKey);
-  const slotTxt = stripRichTags(d.hours[newHh] || "").trim();
-  const slotMeta = d.hourMeta[newHh];
-  if (slotTxt && !(slotMeta && slotMeta.routineKey === item.routineKey)) return "conflict";
+  const curLoc = findRoutineHourSlot(ds, item.routineKey);
+  if (curLoc && curLoc.hh === newHh) return "placed";
   const todo = (d.todos || []).find(t => t.routineKey === item.routineKey || (t.text || "").trim() === (item.text || "").trim());
-  const curStatus = (curHh && d.hourStatus) ? d.hourStatus[curHh] : "";
-  if (curHh && curHh !== newHh) {
-    delete d.hours[curHh];
-    delete d.hourMeta[curHh];
-    if (d.hourStatus) delete d.hourStatus[curHh];
-    if (d.hourNotes) delete d.hourNotes[curHh];
-  }
-  d.hours[newHh] = (todo && todo.text) ? todo.text : (item.text || "");
-  d.hourMeta[newHh] = {
-    routineKey: item.routineKey,
+  const cur = detachRoutineFromHours(ds, item.routineKey);
+  const curStatus = cur ? cur.status : "";
+  const curNote = cur ? cur.note : "";
+  const routineText = (todo && todo.text) ? todo.text : ((cur && stripRichTags(cur.text).trim()) ? cur.text : (item.text || ""));
+  const stacked = putRoutineAtHourTop(d, newHh, {
+    key: item.routineKey,
+    text: routineText,
     areaTitle: item.areaTitle || "",
-    color: item.color || "",
-    source: "day"
-  };
-  if (curStatus) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[newHh] = curStatus; }
+    color: item.color || ""
+  }, "day", curStatus, curNote);
   safeSet("nb_days_v1", JSON.stringify(daysData));
+  if (stacked) showToast(`${newHh}:00에 겹친 기존 일정은 아래에 두고 새 루틴을 위에 넣었어요`);
   return "placed";
 }
 
@@ -3033,9 +3358,10 @@ function openHourPicker(ds, item) {
   const sub = document.createElement("div");
   sub.className = "hour-pick-sub";
   sub.textContent = curHh
-    ? `지금 ${curHh}:00에 있어요 · 다른 시간을 누르면 오늘 하루만 옮겨져요`
-    : "시간을 누르면 오늘 시간표에 들어가요 (오늘 하루만 적용)";
+    ? `지금 ${curHh}:00에 있어요 · 누른 시간으로 옮겨요(오늘만) · 겹치면 새 일정이 위에 들어가요`
+    : "시간을 누르면 오늘 시간표에 들어가요 (오늘 하루만 적용 · 겹치면 새 일정이 위, 기존 일정은 아래)";
 
+  const pickDay = daysData[ds] || {};
   const grid = document.createElement("div");
   grid.className = "hour-pick-grid";
   for (let h = 5; h <= 24; h++) {
@@ -3049,14 +3375,27 @@ function openHourPicker(ds, item) {
       b.style.background = pal.accent;
       b.style.borderColor = pal.accent;
       b.style.color = pickContrastText(pal.accent);
+    } else {
+      // 다른 일정이 있는 시간은 작은 점으로만 표시하고, 눌러도 막지 않고 바로 위에 넣는다
+      const otherLabels = [];
+      const mainTxt = stripRichTags((pickDay.hours && pickDay.hours[hh]) || "").trim();
+      if (mainTxt) otherLabels.push(mainTxt);
+      getHourSubItems(pickDay, hh).forEach((subIt) => {
+        const t = stripRichTags((subIt && subIt.text) || "").trim();
+        if (t) otherLabels.push(t);
+      });
+      if (otherLabels.length) {
+        b.classList.add("has-other");
+        b.title = `${hh}:00 다른 일정: ${otherLabels.join(", ")} · 눌러도 바로 위에 넣어요`;
+        const dot = document.createElement("span");
+        dot.className = "hour-pick-other-dot";
+        dot.setAttribute("aria-hidden", "true");
+        b.appendChild(dot);
+      }
     }
     b.addEventListener("click", () => {
       if (curHh === hh) { closeHourPicker(); return; }
       const res = moveRoutineHourToday(ds, item, hh);
-      if (res === "conflict") {
-        showToast(`${hh}:00에 다른 일정이 있어 옮기지 못했어요`);
-        return;
-      }
       if (res === "placed") {
         closeHourPicker();
         renderTimeline();
@@ -4547,11 +4886,10 @@ function toggleRoutineOnWeekDay(curWeek, dayIdx, r, forceState) {
         routineKey: r.key
       });
     }
-    // ⏰ 기본 시간이 설정된 루틴은 그 날짜 시간표에도 자동 배치
+    // ⏰ 기본 시간이 설정된 루틴은 그 날짜 시간표에도 자동 배치 (겹치면 새 루틴이 위, 기존 일정은 아래)
     const defHh = routineTimes[r.key];
     if (defHh && !getRoutineHourOnDay(ds, r.key)) {
-      const placedRes = placeRoutineInDayHours(ds, r, defHh, "week");
-      if (placedRes === "conflict") showToast(`${defHh}:00에 다른 일정이 있어 시간표에는 넣지 않았어요`);
+      placeRoutineInDayHours(ds, r, defHh, "week");
     }
   } else {
     if (todoIdx !== -1) todos.splice(todoIdx, 1);
@@ -4562,15 +4900,16 @@ function toggleRoutineOnWeekDay(curWeek, dayIdx, r, forceState) {
 }
 
 function applyRoutineDefaultTimeChange(r, oldHh, newHh) {
-  const res = { moved: 0, placed: 0, cleared: 0, conflict: 0 };
+  const res = { moved: 0, placed: 0, cleared: 0, stacked: 0 };
   if (!r || (oldHh || "") === (newHh || "")) return res;
   for (let i = 0; i < 7; i++) {
     const ds = addDaysStr(activeWeekStart, i);
     const d = daysData[ds];
     if (!d) continue;
     const hasTodo = Array.isArray(d.todos) && d.todos.some(td => td.routineKey === r.key || (td.text || "").trim() === r.text);
-    const curHh = getRoutineHourOnDay(ds, r.key);
-    const curMeta = curHh && d.hourMeta ? d.hourMeta[curHh] : null;
+    const loc = findRoutineHourSlot(ds, r.key);
+    const curHh = loc ? loc.hh : null;
+    const curMeta = loc ? getSlotMetaAt(d, loc) : null;
     if (newHh && curHh === newHh) continue;
     if (!newHh) {
       if (curHh && curMeta && curMeta.source === "week") { clearRoutineFromDayHours(ds, r.key); res.cleared++; }
@@ -4578,24 +4917,24 @@ function applyRoutineDefaultTimeChange(r, oldHh, newHh) {
     }
     if (curHh) {
       if (curMeta && curMeta.source === "day") continue;
-      const slotTxt = stripRichTags((d.hours && d.hours[newHh]) || "").trim();
-      const slotMeta = d.hourMeta && d.hourMeta[newHh];
-      if (slotTxt && !(slotMeta && slotMeta.routineKey === r.key)) { res.conflict++; continue; }
-      if (!d.hours) d.hours = {};
-      if (!d.hourMeta) d.hourMeta = {};
-      const curStatus = d.hourStatus ? d.hourStatus[curHh] : "";
-      d.hours[newHh] = d.hours[curHh] || r.text;
-      delete d.hours[curHh];
-      if (d.hourStatus) delete d.hourStatus[curHh];
-      if (d.hourNotes) delete d.hourNotes[curHh];
-      delete d.hourMeta[curHh];
-      d.hourMeta[newHh] = { routineKey: r.key, areaTitle: r.areaTitle || "", color: r.color || "", source: "week" };
-      if (curStatus) { if (!d.hourStatus) d.hourStatus = {}; d.hourStatus[newHh] = curStatus; }
+      const cur = detachRoutineFromHours(ds, r.key);
+      const curStatus = cur ? cur.status : "";
+      const curNote = cur ? cur.note : "";
+      const movedText = (cur && stripRichTags(cur.text).trim()) ? cur.text : r.text;
+      const stacked = putRoutineAtHourTop(d, newHh, {
+        key: r.key,
+        text: movedText,
+        areaTitle: r.areaTitle || "",
+        color: r.color || ""
+      }, "week", curStatus, curNote);
+      if (stacked) res.stacked++;
       res.moved++;
     } else if (hasTodo) {
-      const placed = placeRoutineInDayHours(ds, r, newHh, "week");
-      if (placed === "placed") res.placed++;
-      else if (placed === "conflict") res.conflict++;
+      const placed = placeRoutineInDayHours(ds, r, newHh, "week", true);
+      if (placed === "placed" || placed === "stacked") {
+        res.placed++;
+        if (placed === "stacked") res.stacked++;
+      }
     }
   }
   if (res.moved || res.placed || res.cleared) safeSet("nb_days_v1", JSON.stringify(daysData));
@@ -4722,7 +5061,7 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
         if (newHh) routineTimes[selR.key] = newHh; else delete routineTimes[selR.key];
         safeSet("nb_routine_times_v1", JSON.stringify(routineTimes));
         const chRes = applyRoutineDefaultTimeChange(selR, oldHh, newHh);
-        if (chRes.conflict && newHh) showToast(`${newHh}:00에 다른 일정이 있어 ${chRes.conflict}일은 그대로 두었어요`);
+        if (chRes.stacked && newHh) showToast(`${newHh}:00에 겹친 기존 일정은 아래에 두고 새 루틴을 위에 넣었어요`);
         if (targetId === "weekRoutineTracker") renderWeek();
         else renderRoutineCardsInto(targetId, ym, curWeek);
         renderTodos();
