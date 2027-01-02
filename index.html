@@ -1118,84 +1118,69 @@
     overscroll-behavior: contain !important;
   }
 
-  /* 오늘의 미션 쓰기 (오픈톡 공유용 3단계 · 개인 일기와 분리) */
+  /* 오늘의 미션 쓰기 (오픈톡 공유용 · 개인 일기와 분리) — '+ 메모 추가' 창(#awareModal)과 같은 톤·여백·선·버튼 */
   .aware-head-actions {
     display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto;
   }
   #openMissionShareBtn, #addAwareEntryBtn { white-space: nowrap; flex-shrink: 0; touch-action: manipulation; }
   #openMissionShareBtn { background: var(--surface); border: 1px dashed var(--border); color: var(--text); }
   #openMissionShareBtn:hover { border-color: var(--accent); }
-  #missionShareModal { align-items: flex-start; padding-top: max(16px, 4vh); }
-  .mission-modal {
-    max-width: 440px; padding: 0; display: flex; flex-direction: column;
-    overflow: hidden; background: var(--surface);
-  }
-  .mission-head {
-    flex: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
-    padding: 12px 16px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-  }
-  .mission-head-text { min-width: 0; }
-  .mission-title {
-    display: block; font-size: 13.5px; font-weight: 700; line-height: 1.3;
-    color: var(--text); letter-spacing: -0.01em;
-  }
-  .mission-sub { font-size: 11px; line-height: 1.45; color: var(--muted); margin: 3px 0 0; word-break: keep-all; }
-  .mission-close { line-height: 1; margin: -1px -2px 0 0; touch-action: manipulation; }
-  .mission-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 16px 12px; background: var(--surface); }
+  #missionShareModal { align-items: flex-start; padding-top: max(12px, 2.5vh); }
+  #missionShareModal .mission-box { max-height: 92vh; overflow-y: auto; padding: 14px 16px; overscroll-behavior: contain; }
+  .mission-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .mission-title { font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--orange); letter-spacing: -0.01em; }
+  .mission-close { line-height: 1; flex-shrink: 0; touch-action: manipulation; }
+  .mission-sub { font-size: 11.5px; line-height: 1.35; color: var(--muted); margin: 0 0 6px; word-break: keep-all; }
   .mission-day-row {
     display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
-    padding: 6px 9px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 2px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 6px;
   }
   .mission-day-label { font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--muted); }
   .mission-day-d { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--text); }
   .mission-day-hint { font-size: 11px; line-height: 1.3; color: var(--muted); margin-left: 1px; }
   #missionDayInput {
     width: 44px; text-align: center; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.3;
-    color: var(--text); background: var(--surface); border: 1px solid var(--border);
-    border-radius: 6px; padding: 3px 4px; outline: none;
+    color: var(--text); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 3px 4px; outline: none;
   }
   #missionDayInput:focus { border-color: var(--accent); }
   #missionDayInput::placeholder { color: var(--muted); opacity: 0.72; font-size: 11px; font-weight: 500; }
-  .mission-field-label {
-    display: block; font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--muted); margin: 10px 0 4px;
+  /* 한 칸 메모장 — #awareModal의 자유 기록칸(#modalAwareFree)과 같은 글자·여백·선 없는 바탕 */
+  #missionMemoInput, #missionMemoInput:focus {
+    width: 100%; box-sizing: border-box; height: 220px; min-height: 220px; max-height: 220px;
+    font-family: inherit; font-size: 11.5px; line-height: 1.65; color: var(--text);
+    background: transparent; border: none; box-shadow: none; outline: none;
+    padding: 4px 2px; margin: 0; display: block;
+    resize: none; overflow-y: auto; overscroll-behavior: contain;
+    white-space: pre-wrap; -webkit-user-select: text; user-select: text;
   }
-  .mission-textarea {
-    width: 100%; box-sizing: border-box; min-height: 56px; resize: none; overflow-y: auto;
-    font-family: inherit; font-size: 12px; line-height: 1.55; color: var(--text);
-    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-    padding: 7px 9px; outline: none; display: block;
+  #missionMemoInput::placeholder { color: var(--muted); opacity: 0.72; }
+  .mission-logs { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .mission-logs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .mission-logs-title { font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--muted); }
+  .mission-logs-state { font-size: 10.5px; line-height: 1.3; color: var(--accent); }
+  .mission-logs-list { display: flex; flex-direction: column; gap: 4px; }
+  .mission-log-row {
+    display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box;
+    padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+    color: var(--text); font-family: inherit; font-size: 11.5px; text-align: left; cursor: pointer; touch-action: manipulation;
   }
-  .mission-textarea:focus { border-color: var(--accent); }
-  .mission-textarea::placeholder { color: var(--muted); opacity: 0.72; font-size: 11.5px; }
-  .mission-preview-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-  .mission-preview-label {
-    font-size: 11px; font-weight: 700; line-height: 1.35; color: var(--muted); margin-bottom: 4px;
+  .mission-log-row:hover { border-color: var(--accent); }
+  .mission-log-row.active { border-color: var(--accent); }
+  .mission-log-date { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--text); }
+  .mission-log-day { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .mission-log-preview { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .mission-log-del {
+    flex: 0 0 auto; border: none; background: transparent; color: var(--muted);
+    font-size: 15px; line-height: 1; padding: 2px 4px; cursor: pointer; touch-action: manipulation;
   }
-  .mission-preview-label span { font-weight: 500; }
-  #missionSharePreview {
-    width: 100%; box-sizing: border-box; min-height: 88px; resize: none; overflow-y: auto;
-    font-family: inherit; font-size: 11.5px; line-height: 1.5; color: var(--text);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
-    padding: 7px 9px; outline: none; display: block;
-    -webkit-user-select: text; user-select: text;
-  }
-  .mission-msg { font-size: 11px; line-height: 1.4; color: var(--muted); min-height: 15px; margin-top: 6px; }
-  .mission-foot {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
-    padding: 9px 16px 11px; background: var(--surface-2); border-top: 1px solid var(--border);
-  }
+  .mission-log-del:hover { color: var(--text); }
   .mission-foot-sp { flex: 1 1 auto; }
-  .mission-foot .btn { touch-action: manipulation; }
   /* 기본(엑셀 업무 모드)은 각진 셀처럼, 다른 테마는 부드러운 라운딩으로 테마 변수를 그대로 따라간다 */
-  [data-theme="excel"] .mission-day-row,
   [data-theme="excel"] #missionDayInput,
-  [data-theme="excel"] .mission-textarea,
-  [data-theme="excel"] #missionSharePreview { border-radius: 0; }
+  [data-theme="excel"] .mission-log-row { border-radius: 0; }
   @media (max-width: 480px) {
-    .mission-head { padding: 11px 13px 9px; }
     .mission-sub-note { display: block; }
-    .mission-body { padding: 9px 13px 11px; }
-    .mission-foot { padding: 8px 13px 9px; }
   }
 
   /* Cloud Sync */
@@ -1787,37 +1772,31 @@
 
 <!-- 오늘의 미션 쓰기 (오픈톡 공유용 · 개인 일기와 완전히 분리) -->
 <div class="modal-backdrop" id="missionShareModal">
-  <div class="modal-box mission-modal">
+  <div class="modal-box mission-box">
     <div class="mission-head">
-      <div class="mission-head-text">
-        <strong class="mission-title">오늘의 미션 쓰기</strong>
-        <p class="mission-sub">오픈톡에 나눌 글만 따로 정리해 복사해요<span class="mission-sub-note"> (개인 일기는 섞이지 않아요)</span></p>
-      </div>
+      <strong class="mission-title">📝 오늘의 미션 쓰기</strong>
       <button type="button" class="del-btn mission-close" id="closeMissionShareXBtn" aria-label="닫기">×</button>
     </div>
-    <div class="mission-body">
-      <div class="mission-day-row">
-        <span class="mission-day-label">회차</span>
-        <span class="mission-day-d">D-</span>
-        <input type="text" id="missionDayInput" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="숫자" aria-label="미션 회차 숫자" />
-        <span class="mission-day-hint">비워 두어도 괜찮아요</span>
-      </div>
-      <label class="mission-field-label" for="missionAwareInput">1. 자각하기</label>
-      <textarea id="missionAwareInput" class="mission-textarea" placeholder="내가 지금 ~라고 생각하고 있구나."></textarea>
-      <label class="mission-field-label" for="missionLetgoInput">2. 내려놓기</label>
-      <textarea id="missionLetgoInput" class="mission-textarea" placeholder="~라는 생각을 지금 이 자리에서 즉각적으로 내려놓겠습니다."></textarea>
-      <label class="mission-field-label" for="missionFeelInput">3. 느낀 점</label>
-      <textarea id="missionFeelInput" class="mission-textarea" placeholder="내려놓고 난 뒤 올라온 마음이나 변화"></textarea>
-      <div id="missionSharePreviewWrap" class="mission-preview-wrap" style="display:none;">
-        <div class="mission-preview-label">오픈톡에 붙여넣을 글 <span>(복사가 안 되면 길게 눌러 복사해 주세요)</span></div>
-        <textarea id="missionSharePreview" readonly aria-label="오픈톡에 붙여넣을 글"></textarea>
-      </div>
-      <div id="missionShareMsg" class="mission-msg"></div>
+    <p class="mission-sub">오늘의 미션을 메모장처럼 한 칸에 적고, 저장하거나 오픈톡에 복사해요<span class="mission-sub-note"> (개인 일기는 섞이지 않아요)</span></p>
+    <div class="mission-day-row">
+      <span class="mission-day-label">회차</span>
+      <span class="mission-day-d">D-</span>
+      <input type="text" id="missionDayInput" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="숫자" aria-label="미션 회차 숫자" />
+      <span class="mission-day-hint">비워 두어도 괜찮아요</span>
     </div>
-    <div class="mission-foot">
-      <button type="button" class="btn btn-sm" id="clearMissionShareBtn">비우기</button>
+    <textarea id="missionMemoInput" aria-label="오늘의 미션 메모장" placeholder="오늘의 미션을 자유롭게 적어 보세요"></textarea>
+    <div id="missionLogsWrap" class="mission-logs" style="display:none;">
+      <div class="mission-logs-head">
+        <span class="mission-logs-title">저장된 미션 (<span id="missionLogsCount">0</span>)</span>
+        <span id="missionLogsState" class="mission-logs-state"></span>
+      </div>
+      <div id="missionLogsList" class="mission-logs-list"></div>
+    </div>
+    <div class="aware-footer">
+      <button type="button" class="btn" id="clearMissionShareBtn">비우기</button>
       <span class="mission-foot-sp"></span>
-      <button type="button" class="btn btn-primary" id="copyMissionShareBtn">복사하기</button>
+      <button type="button" class="btn" id="copyMissionShareBtn">복사하기</button>
+      <button type="button" class="btn btn-primary" id="saveMissionShareBtn">저장하기</button>
       <button type="button" class="btn" id="closeMissionShareBtn">닫기</button>
     </div>
   </div>
@@ -4731,56 +4710,138 @@ document.getElementById("addAwareEntryBtn").addEventListener("click", () => open
   const modal = document.getElementById("missionShareModal");
   if (!modal) return;
   const dayInp = document.getElementById("missionDayInput");
-  const fAware = document.getElementById("missionAwareInput");
-  const fLetgo = document.getElementById("missionLetgoInput");
-  const fFeel = document.getElementById("missionFeelInput");
-  const msgEl = document.getElementById("missionShareMsg");
-  const previewWrap = document.getElementById("missionSharePreviewWrap");
-  const previewEl = document.getElementById("missionSharePreview");
+  const memo = document.getElementById("missionMemoInput");
+  const logsWrap = document.getElementById("missionLogsWrap");
+  const logsCount = document.getElementById("missionLogsCount");
+  const logsState = document.getElementById("missionLogsState");
+  const logsList = document.getElementById("missionLogsList");
   const DRAFT_KEY = "nb_mission_draft_v1";
   const DAY_KEY = "nb_mission_day_v1";
+  const LOGS_KEY = "nb_mission_logs_v1";
+  /* 기본 틀 — 새 미션을 열면 placeholder가 아니라 이 1·2·3번이 실제 글로 채워져 있다 */
+  const MEMO_TEMPLATE = "1. 자각하기\n\n\n2. 내려놓기\n\n\n3. 느낀 점";
+  const TEMPLATE_HEADINGS = { "1. 자각하기": 1, "2. 내려놓기": 1, "3. 느낀 점": 1 };
+  let editingId = null;
   const onlyDigits = (v) => String(v == null ? "" : v).replace(/[^0-9]/g, "").slice(0, 3);
+  const normText = (s) => String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
+  /* 실제로 쓴 내용이 있는지 — 빈 칸이거나 1·2·3번 기본 틀만 남았으면 '아직 안 씀' */
+  const hasWritten = () => { const t = normText(memo.value); return !!t && t !== normText(MEMO_TEMPLATE); };
   const readDraft = () => {
     try { const o = JSON.parse(safeGet(DRAFT_KEY, "{}")); return (o && typeof o === "object") ? o : {}; }
     catch (e) { return {}; }
   };
-  const setMsg = (t) => { if (msgEl) msgEl.textContent = t || ""; };
+  const readLogs = () => {
+    try {
+      const a = JSON.parse(safeGet(LOGS_KEY, "[]"));
+      return Array.isArray(a) ? a.filter((x) => x && typeof x === "object" && x.id && typeof x.text === "string") : [];
+    } catch (e) { return []; }
+  };
+  const writeLogs = (arr) => { safeSet(LOGS_KEY, JSON.stringify(arr)); };
+  /* 예전 3칸 임시저장({aware,letgo,feel})은 한 칸 글 하나로 합쳐 이어 쓴다 */
+  function legacyText(d) {
+    const blocks = [
+      ["1. 자각하기", typeof d.aware === "string" ? d.aware.trim() : ""],
+      ["2. 내려놓기", typeof d.letgo === "string" ? d.letgo.trim() : ""],
+      ["3. 느낀 점", typeof d.feel === "string" ? d.feel.trim() : ""]
+    ].filter((b) => b[1]).map((b) => b[0] + "\n" + b[1]);
+    return blocks.length ? blocks.join("\n\n") : "";
+  }
   function saveMissionDraft() {
-    safeSet(DRAFT_KEY, JSON.stringify({ aware: fAware.value, letgo: fLetgo.value, feel: fFeel.value, savedAt: new Date().toISOString() }));
+    safeSet(DRAFT_KEY, JSON.stringify({ day: onlyDigits(dayInp.value), text: memo.value, editingId: editingId || null, savedAt: new Date().toISOString() }));
   }
   function loadMissionForm() {
     const d = readDraft();
-    dayInp.value = onlyDigits(safeGet(DAY_KEY, ""));
-    fAware.value = typeof d.aware === "string" ? d.aware : "";
-    fLetgo.value = typeof d.letgo === "string" ? d.letgo : "";
-    fFeel.value = typeof d.feel === "string" ? d.feel : "";
-    setMsg("");
-    updateMissionPreview();
+    dayInp.value = typeof d.day === "string" ? onlyDigits(d.day) : onlyDigits(safeGet(DAY_KEY, ""));
+    let text = "";
+    if (typeof d.text === "string") text = d.text;
+    else if (typeof d.aware === "string" || typeof d.letgo === "string" || typeof d.feel === "string") text = legacyText(d);
+    memo.value = text || MEMO_TEMPLATE;
+    const logs = readLogs();
+    editingId = (d.editingId && logs.some((x) => x.id === d.editingId)) ? d.editingId : null;
+    renderMissionLogs();
   }
   function openMissionShare() { loadMissionForm(); modal.classList.add("open"); }
   function closeMissionShare() { saveMissionDraft(); modal.classList.remove("open"); }
-  function hasMissionText() { return [fAware, fLetgo, fFeel].some(el => (el.value || "").trim()); }
-  function updateMissionPreview() {
-    if (!previewWrap || !previewEl) return;
-    if (hasMissionText()) {
-      previewEl.value = buildMissionText();
-      previewWrap.style.display = "block";
-    } else {
-      previewEl.value = "";
-      previewWrap.style.display = "none";
+  function logDateLabel(ds) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ds || ""));
+    return m ? m[2] + "/" + m[3] : "";
+  }
+  function logPreview(text) {
+    const lines = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const body = lines.find((l) => !TEMPLATE_HEADINGS[l]);
+    return body || lines[0] || "(내용 없음)";
+  }
+  function renderMissionLogs() {
+    if (!logsWrap || !logsList) return;
+    const logs = readLogs();
+    if (logsCount) logsCount.textContent = String(logs.length);
+    logsList.innerHTML = "";
+    if (!logs.length) {
+      logsWrap.style.display = "none";
+      if (logsState) logsState.textContent = "";
+      return;
     }
+    logsWrap.style.display = "block";
+    logs.forEach((log) => {
+      const row = document.createElement("div");
+      row.className = "mission-log-row" + (editingId === log.id ? " active" : "");
+      row.setAttribute("data-id", log.id);
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      const dt = document.createElement("span");
+      dt.className = "mission-log-date";
+      dt.textContent = logDateLabel(log.date);
+      row.appendChild(dt);
+      const dy = onlyDigits(log.day);
+      if (dy) {
+        const dd = document.createElement("span");
+        dd.className = "mission-log-day";
+        dd.textContent = "D-" + dy;
+        row.appendChild(dd);
+      }
+      const pv = document.createElement("span");
+      pv.className = "mission-log-preview";
+      pv.textContent = logPreview(log.text);
+      row.appendChild(pv);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "mission-log-del";
+      del.setAttribute("aria-label", "이 미션 지우기");
+      del.textContent = "×";
+      row.appendChild(del);
+      logsList.appendChild(row);
+    });
+    if (logsState) {
+      const cur = editingId ? logs.find((x) => x.id === editingId) : null;
+      logsState.textContent = cur ? logDateLabel(cur.date) + " 미션 고치는 중" : "";
+    }
+  }
+  function saveMission() {
+    if (!hasWritten()) { showToast("내용을 한 줄 이상 적어 주세요"); return; }
+    const day = onlyDigits(dayInp.value);
+    const text = memo.value.trim();
+    const nowIso = new Date().toISOString();
+    const logs = readLogs();
+    let id = editingId;
+    let idx = id ? logs.findIndex((x) => x.id === id) : -1;
+    if (idx >= 0) {
+      logs[idx] = Object.assign({}, logs[idx], { day: day, text: text, updatedAt: nowIso });
+      id = logs[idx].id;
+    } else {
+      id = "ml_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      logs.unshift({ id: id, date: todayStr, day: day, text: text, savedAt: nowIso });
+    }
+    writeLogs(logs);
+    editingId = id;
+    saveMissionDraft();
+    renderMissionLogs();
+    showToast("저장했어요");
   }
   function buildMissionText() {
     const day = onlyDigits(dayInp.value);
-    const parts = [day ? `[오늘의 자각 · D-${day}]` : "[오늘의 자각]"];
-    const blocks = [
-      ["1. 자각하기", (fAware.value || "").trim()],
-      ["2. 내려놓기", (fLetgo.value || "").trim()],
-      ["3. 느낀 점", (fFeel.value || "").trim()]
-    ];
-    blocks.forEach(([label, text]) => { if (text) parts.push(label + "\n" + text); });
-    parts.push(day ? `D-${day} 미션완료` : "미션완료");
-    return parts.join("\n\n");
+    const text = memo.value.trim();
+    if (!day) return text;
+    return `[오늘의 자각 · D-${day}]\n\n${text}\n\nD-${day} 미션완료`;
   }
   function copyTextFallback(txt) {
     try {
@@ -4795,14 +4856,13 @@ document.getElementById("addAwareEntryBtn").addEventListener("click", () => open
     } catch (e) { return false; }
   }
   function copyMissionText() {
-    if (!hasMissionText()) { showToast("한 칸 이상 적어 주세요"); return; }
+    if (!hasWritten()) { showToast("내용을 한 줄 이상 적어 주세요"); return; }
     const txt = buildMissionText();
     const done = () => showToast("오픈톡에 붙여넣을 글이 복사됐어요");
     const fail = () => {
-      // 미니앱(아이폰)처럼 클립보드 쓰기가 막힌 화면에서는 보이는 글을 직접 골라 복사할 수 있게 해 준다
-      updateMissionPreview();
-      try { if (previewEl) { previewEl.focus(); previewEl.select(); } } catch (e) {}
-      showToast("복사가 안 되면 아래 글을 길게 눌러 복사해 주세요");
+      // 미니앱(아이폰)처럼 클립보드 쓰기가 막힌 화면에서는 메모장 글을 직접 골라 복사할 수 있게 해 준다
+      try { memo.focus(); memo.select(); } catch (e) {}
+      showToast("복사가 안 되면 적은 글을 길게 눌러 복사해 주세요");
     };
     const fallback = () => { if (copyTextFallback(txt)) done(); else fail(); };
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -4820,19 +4880,54 @@ document.getElementById("addAwareEntryBtn").addEventListener("click", () => open
     const digits = onlyDigits(dayInp.value);
     if (dayInp.value !== digits) dayInp.value = digits;
     safeSet(DAY_KEY, digits);
-    updateMissionPreview();
-  });
-  [fAware, fLetgo, fFeel].forEach((el) => el.addEventListener("input", () => { setMsg(""); saveMissionDraft(); updateMissionPreview(); }));
-  const clearBtn = document.getElementById("clearMissionShareBtn");
-  if (clearBtn) clearBtn.addEventListener("click", () => {
-    fAware.value = ""; fLetgo.value = ""; fFeel.value = "";
     saveMissionDraft();
-    setMsg("");
-    updateMissionPreview();
-    showToast("입력한 내용을 비웠어요");
   });
+  memo.addEventListener("input", saveMissionDraft);
+  if (logsList) {
+    logsList.addEventListener("click", (ev) => {
+      const row = ev.target && ev.target.closest ? ev.target.closest(".mission-log-row") : null;
+      if (!row) return;
+      const id = row.getAttribute("data-id");
+      const logs = readLogs();
+      const idx = logs.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      if (ev.target.closest(".mission-log-del")) {
+        logs.splice(idx, 1);
+        writeLogs(logs);
+        if (editingId === id) editingId = null;
+        saveMissionDraft();
+        renderMissionLogs();
+        return;
+      }
+      const log = logs[idx];
+      memo.value = log.text.trim() ? log.text : MEMO_TEMPLATE;
+      dayInp.value = onlyDigits(log.day);
+      editingId = id;
+      safeSet(DAY_KEY, dayInp.value);
+      saveMissionDraft();
+      renderMissionLogs();
+      try { memo.focus(); const n = memo.value.length; memo.setSelectionRange(n, n); } catch (e) {}
+    });
+    logsList.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const row = ev.target && ev.target.closest ? ev.target.closest(".mission-log-row") : null;
+      if (!row || (ev.target && ev.target.closest(".mission-log-del"))) return;
+      ev.preventDefault();
+      row.click();
+    });
+  }
+  const saveBtn = document.getElementById("saveMissionShareBtn");
+  if (saveBtn) saveBtn.addEventListener("click", saveMission);
   const copyBtn = document.getElementById("copyMissionShareBtn");
   if (copyBtn) copyBtn.addEventListener("click", copyMissionText);
+  const clearBtn = document.getElementById("clearMissionShareBtn");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    memo.value = MEMO_TEMPLATE;
+    editingId = null;
+    saveMissionDraft();
+    renderMissionLogs();
+    showToast("입력한 내용을 비웠어요");
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modal.classList.contains("open")) closeMissionShare();
   });
