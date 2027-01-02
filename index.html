@@ -448,7 +448,7 @@
   @media (min-width: 1040px) {
     .mobile-tabs { display: none !important; }
     .desktop-grid {
-      display: grid !important;
+      display: grid;
       grid-template-columns: 1fr 1.08fr 1fr;
       gap: 16px; align-items: start;
     }
@@ -1347,8 +1347,8 @@
 
   <!-- PC View Switcher (Visible on >= 1040px) -->
   <div class="pc-view-bar">
-    <button class="btn btn-sm" id="pcViewWorkspaceBtn" style="background:var(--accent); color:var(--accent-text); border-color:var(--accent);">📝 데일리 워크스페이스</button>
     <button class="btn btn-sm" id="pcViewHouseBtn">🧭 이번달의 나</button>
+    <button class="btn btn-sm" id="pcViewWorkspaceBtn" style="background:var(--accent); color:var(--accent-text); border-color:var(--accent);">📝 데일리 워크스페이스</button>
   </div>
 
   <!-- HOUSE PANEL (이번달의 나) -->
@@ -1366,7 +1366,7 @@
       <div style="margin-bottom:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <span style="font-size:11.5px; font-weight:700; color:var(--muted);">이달에 집중할 영역 고르기</span>
-          <span id="housePickCount" style="font-size:11.5px; font-weight:700; color:var(--accent);">6개</span>
+          <span id="housePickCount" style="font-size:11.5px; font-weight:700; color:var(--accent);">7개</span>
         </div>
         <div class="deco-row" id="housePresetChips" style="margin-bottom:6px;"></div>
         <div style="display:flex; gap:6px; align-items:center;">
@@ -5973,14 +5973,14 @@ submitFbBtn.addEventListener("click", submitFeedbackAction);
 // Initial Renders
 renderMonthColorPicker();
 // ==================== HOUSE (이번달의 나) ====================
-// 5번 · 프루티 캔디 팔레트: 기본 6색 + 추가 영역용 랜덤 풀 12색 = 18색
+// 5번 · 프루티 캔디 팔레트: 기본 6색 + 추가 영역용 랜덤 풀 12색 = 18색 (기본 7번째 영역 다이어트는 풀 첫 색 #EC4899 사용)
 const HOUSE_COLORS = [
   "#10B981", "#FB7185", "#0EA5E9", "#FBBF24", "#8B5CF6", "#FB923C",
   "#EC4899", "#06B6D4", "#84CC16", "#6366F1", "#F43F5E", "#14B8A6",
   "#D946EF", "#EAB308", "#F97316", "#22C55E", "#A855F7", "#38BDF8"
 ];
 const HOUSE_PALETTES = {
-  // 기본 6색 (건강·가족·사업·재정·영적성장·자각)
+  // 기본 6색 (건강·가족·자기사랑·재정·영어·자각) + 7번째 기본 영역 다이어트(#EC4899)
   "#10B981": { border: "#10B981", soft: "#ECFDF5", row: "#D1FAE5", accent: "#047857" },
   "#FB7185": { border: "#FB7185", soft: "#FFF1F2", row: "#FFE4E6", accent: "#BE123C" },
   "#0EA5E9": { border: "#0EA5E9", soft: "#F0F9FF", row: "#E0F2FE", accent: "#0369A1" },
@@ -6053,10 +6053,11 @@ let houseData = JSON.parse(safeGet("nb_house_v1", "{}"));
 const DEFAULT_HOUSE_AREAS = [
   { color: "#10B981", title: "건강", affirm: "", actions: [] },
   { color: "#FB7185", title: "가족", affirm: "", actions: [] },
-  { color: "#0EA5E9", title: "사업", affirm: "", actions: [] },
+  { color: "#0EA5E9", title: "자기사랑", affirm: "", actions: [] },
   { color: "#FBBF24", title: "재정", affirm: "", actions: [] },
-  { color: "#8B5CF6", title: "영적성장", affirm: "", actions: [] },
-  { color: "#FB923C", title: "자각", affirm: "", actions: [] }
+  { color: "#8B5CF6", title: "영어", affirm: "", actions: [] },
+  { color: "#FB923C", title: "자각", affirm: "", actions: [] },
+  { color: "#EC4899", title: "다이어트", affirm: "", actions: [] }
 ];
 // 기존에 저장된 형광펜 색도 새 프루티 캔디 색으로 변환
 if (typeof hlMap !== "undefined" && hlMap) {
@@ -6098,7 +6099,7 @@ function ensureHouseMonth() {
 let houseMonthAffirms = JSON.parse(safeGet("nb_house_affirm_v1", "{}"));
 
 const HOUSE_PRESETS = [
-  "건강", "가족", "사업", "재정", "영적성장", "자각",
+  "건강", "가족", "재정", "자각", "자기사랑", "영어", "다이어트",
   "자기계발", "공부", "일", "관계", "정리"
 ];
 
