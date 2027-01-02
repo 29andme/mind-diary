@@ -4597,9 +4597,6 @@ function renderAwareItemBox(en, idx) {
   const aiChat = Array.isArray(en.aiChat)
     ? en.aiChat.filter(t => t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim())
     : [];
-  const chatBadge = aiChat.length
-    ? `<span class="aware-chat-badge" style="font-size:10px; font-weight:700; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:1px 7px; white-space:nowrap; flex-shrink:0;">대화 ${aiChat.length}</span>`
-    : "";
   const freePlain = stripRichTags(en.free || "").trim();
   let chatPreview = "";
   if (!freePlain && aiChat.length) {
@@ -4611,7 +4608,7 @@ function renderAwareItemBox(en, idx) {
   box.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <span style="font-size:12px; font-weight:700; color:var(--orange); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📅 ${en.date}${planLabel}</span>
-      <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">${chatBadge}<button class="del-btn" style="font-size:13px; flex-shrink:0;">×</button></span>
+      <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;"><button class="del-btn" style="font-size:13px; flex-shrink:0;">×</button></span>
     </div>${chatPreview}
   `;
   box.addEventListener("click", () => openEditAwareDialogue(idx));
