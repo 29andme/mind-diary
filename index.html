@@ -1749,7 +1749,7 @@
       <button class="del-btn" id="closeMissionShareXBtn" type="button" aria-label="닫기">×</button>
     </div>
     <p class="mission-sub" style="font-size:11.5px; color:var(--muted); margin:0 0 6px; line-height:1.35;">
-      오늘의 미션을 한 칸에 적고 오픈톡에 복사해요. (개인 일기는 섞이지 않아요)
+      오늘의 미션을 한 칸에 적고 오픈톡에 함께 나눠요
     </p>
 
     <div class="mission-day-row" style="padding:2px 0 6px; border-bottom:1px solid var(--border); margin-bottom:6px;">
@@ -1762,17 +1762,22 @@
         <span>💡 막힐 때 참고하는 미션 안내 (선택)</span>
         <span id="missionGuideArrow" style="font-size:11.5px; color:var(--muted);">펼치기 ▾</span>
       </button>
-      <div id="missionGuideBody" style="display:none; padding:2px 11px 10px; border-top:1px solid var(--border); font-size:12px; line-height:1.55; color:var(--text);">
-        <div style="margin-top:8px;"><strong>1. 자각하기</strong><br><span style="color:var(--muted); font-size:12px;">지금 드는 생각과 느끼는 감정을 있는 그대로 적어요</span></div>
-        <div style="margin-top:6px;"><strong>2. 내려놓기</strong><br><span style="color:var(--muted); font-size:12px;">그 생각을 지금 이 자리에서 내려놓겠다고 적어요</span></div>
-        <div style="margin-top:6px;"><strong>3. 느낀점</strong><br><span style="color:var(--muted); font-size:12px;">내려놓은 뒤 마음이 어떻게 달라졌는지 적어요</span></div>
-      </div>
+      <div id="missionGuideBody" style="display:none; padding:8px 11px 10px; border-top:1px solid var(--border); font-size:12px; line-height:1.55; color:var(--text); white-space:pre-wrap;"><strong>1. 자각하기</strong>
+내가 지금 ~라고 생각하고 있구나 
+지금 어떤 생각을 하고 있는지 있는 그대로 적습니다.
+
+<strong>2. 내려놓기</strong>
+나는 라는 생각을 지금 이자리에서 즉각적으로 내려놓겠습니다. 
+
+자각한 생각을 위의 문장을 따라 그대로 적고 내려놓습니다.
+
+<strong>3. 느낀점</strong>
+내려놓은 뒤 마음이 어떻게 달라졌는지 적어봅니다.</div>
     </div>
 
     <textarea id="missionMemoInput" aria-label="오늘의 미션 메모장" placeholder="지금 떠오르는 생각, 감정, 느낀 점을 무엇이든 자유롭게 적어 보세요."></textarea>
 
-    <div id="missionActionBar" style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
-      <button type="button" class="btn" id="clearMissionShareBtn" style="font-size:11.5px; padding:5px 11px; touch-action:manipulation;">비우기</button>
+    <div id="missionActionBar" style="display:flex; justify-content:flex-end; margin-top:4px;">
       <button type="button" class="btn" id="copyMissionShareBtn" style="font-size:11.5px; padding:5px 11px; touch-action:manipulation;">복사하기</button>
     </div>
 
@@ -4922,13 +4927,6 @@ document.getElementById("addAwareEntryBtn").addEventListener("click", () => open
   if (saveBtn) saveBtn.addEventListener("click", saveMission);
   const copyBtn = document.getElementById("copyMissionShareBtn");
   if (copyBtn) copyBtn.addEventListener("click", copyMissionText);
-  const clearBtn = document.getElementById("clearMissionShareBtn");
-  if (clearBtn) clearBtn.addEventListener("click", () => {
-    memo.value = MEMO_TEMPLATE;
-    editingId = null;
-    saveMissionDraft();
-    showToast("입력한 내용을 비웠어요");
-  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && modal.classList.contains("open")) closeMissionShare();
   });
