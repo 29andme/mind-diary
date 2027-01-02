@@ -1918,30 +1918,7 @@ window.addEventListener("resize", () => {
 // Focus Timer removed
 
 // ==================== DAILY & TIMELINE ====================
-let daysData = JSON.parse(safeGet("nb_days_v1", "null")) || {
-  [todayStr]: {
-    hours: {
-      "05": "기상 · 물 한 잔 · 10분 호흡 명상",
-      "06": "마하보디선원 법문 & 자각일지 작성",
-      "09": "오전 핵심 업무 집중 블록",
-      "12": "점심 식사 & 가벼운 산책",
-      "14": "나 바꾸기 카페 초대글 다듬기",
-      "16": "웹 다이어리 PC / 모바일 기획",
-      "19": "필라테스 50분 운동",
-      "21": "1:1 전화 상담",
-      "22": "따뜻한 차 · 오늘의 감사 회고"
-    },
-    todos: [
-      { text: "아침 자각일지 & 감사 3가지 적기", done: true },
-      { text: "나 바꾸기 카페 초대글 최종 점검", done: true },
-      { text: "비전보드 웹메이커 6종 템플릿 확인", done: true },
-      { text: "오후 9시 1:1 상담 준비", done: false },
-      { text: "오픈톡방 오늘의 미션 인증샷 올리기", done: false },
-      { text: "자기 전 내일 05:00~24:00 계획 짜기", done: false }
-    ],
-    reflect: ""
-  }
-};
+let daysData = JSON.parse(safeGet("nb_days_v1", "null")) || {};
 let activeDay = todayStr;
 function getNextDateStr(baseStr) {
   const [y, m, d] = baseStr.split("-").map(Number);
@@ -3497,13 +3474,7 @@ document.getElementById("importHoursBtn").addEventListener("click", () => {
 });
 
 // ==================== 🌿 CORE: AWARENESS MODAL & JOURNAL ====================
-let awareEntries = JSON.parse(safeGet("nb_aware_v1", "null")) || [
-  {
-    date: todayStr,
-    notice: "오전에 해야 할 일이 많아 조급함이 올라왔지만, '지금 한 번에 하나씩'을 떠올리니 마음이 다시 차분해졌다.",
-    love: "완벽하려 애쓰기보다 꾸준히 해내는 나를 칭찬하기. 나는 내가 원하는 삶을 기쁘게 만들어간다."
-  }
-];
+let awareEntries = JSON.parse(safeGet("nb_aware_v1", "null")) || [];
 
 function autoResizeAwareFree() {
   // 고정 높이(200px)에서 내부 스크롤로 동작
@@ -4819,9 +4790,7 @@ function formatWeekLabel(mondayStr) {
   return `${m}/${d}~${Number(end.slice(5,7))}/${Number(end.slice(8,10))}`;
 }
 const thisMonday = getMondayOfDate(todayStr);
-let weeks = JSON.parse(safeGet("nb_weeks_v1", "null")) || [
-  { startDate: thisMonday, id: formatWeekLabel(thisMonday), goal: "카페 오픈 준비 & 매일 아침 자각 루틴 지키기", days: { 월:"", 화:"", 수:"", 목:"", 금:"", 토:"", 일:"" } }
-];
+let weeks = JSON.parse(safeGet("nb_weeks_v1", "null")) || [];
 weeks.forEach((w, i) => { if (!w.startDate) { w.startDate = addDaysStr(thisMonday, i * 7); w.id = formatWeekLabel(w.startDate); } });
 let activeWeekStart = thisMonday;
 
@@ -5425,7 +5394,7 @@ document.getElementById("makeCertBtn").addEventListener("click", async () => {
   if (isHouseMode) {
     const ym = getHouseMonthKey();
     const areas = ensureHouseMonth();
-    const mainAffirm = (houseMonthAffirms[ym] || "나는 월천 사업가가 된다").trim();
+    const mainAffirm = (houseMonthAffirms[ym] || "").trim();
 
     const loadImg = (item) => new Promise((resolve) => {
       if (!item) return resolve(null);
@@ -6127,10 +6096,6 @@ function ensureHouseMonth() {
 }
 
 let houseMonthAffirms = JSON.parse(safeGet("nb_house_affirm_v1", "{}"));
-if (houseMonthAffirms["2026-12"] === undefined) {
-  houseMonthAffirms["2026-12"] = "나는 월천 사업가가 된다";
-  safeSet("nb_house_affirm_v1", JSON.stringify(houseMonthAffirms));
-}
 
 const HOUSE_PRESETS = [
   "건강", "가족", "사업", "재정", "영적성장", "자각",
