@@ -2475,9 +2475,7 @@ function appendHourSubItems(row, ds, hh, data, subs) {
     if (meta) {
       item.classList.add("is-routine");
       item.dataset.routineKey = meta.routineKey;
-      task.style.borderLeft = `4px solid ${pal.border}`;
       task.style.background = pal.soft;
-      task.style.borderRadius = "0 6px 6px 0";
     }
     const subInp = makeRichDiv("hour-sub-input", `${hh}:00 일정`, it.text || "");
     subInp.style.borderLeft = "none";
@@ -2695,9 +2693,7 @@ function renderTimeline(scrollToNow = false) {
     taskWrap.style.cssText = "position:relative; display:flex; align-items:center; min-width:0; border-left:1px solid var(--border);";
     if (hMeta) {
       row.classList.add("routine-linked");
-      taskWrap.style.borderLeft = `4px solid ${hPal.border}`;
       taskWrap.style.background = hPal.soft;
-      taskWrap.style.borderRadius = "0 6px 6px 0";
     }
     inp.style.borderLeft = "none";
     inp.style.flex = "1";
@@ -5509,7 +5505,6 @@ function renderWeek() {
           const txtSpan = document.createElement("span");
           txtSpan.className = "week-routine-line-txt";
           txtSpan.style.background = pal.soft;
-          txtSpan.style.borderLeft = `3px solid ${pal.accent}`;
           if (td.done) { txtSpan.style.textDecoration = "line-through"; txtSpan.style.opacity = "0.6"; }
           txtSpan.innerHTML = sanitizeRichHtml(td.text);
           const rmBtn = document.createElement("button");
