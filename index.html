@@ -1744,7 +1744,7 @@
         <p class="sync-hint" style="margin:0;">되돌리기는 그날 백업 내용을 <strong>지금 기록에 더하는</strong> 방식이에요. 지금 있는 기록은 지워지지 않아요.</p>
       </div>
       <p class="sync-hint" style="margin-top:12px;">
-        로그아웃해도 이 브라우저의 기록은 그대로 남아요. 다만 로그아웃 상태에서는 클라우드에 저장되지 않아요.
+        로그아웃하면 이 기기의 기록은 화면에서 지워져요. 다시 로그인하면 클라우드에서 그대로 불러와요.
       </p>
     </div>
   </div>
@@ -6740,7 +6740,7 @@ handleMobileTab("month");
 const SYNC_URL = "https://akefdukmhhrqlqbecngk.supabase.co";
 const SYNC_KEY = "sb_publishable_LpCtCX2Jk2W8a6m9U41X7g_za7pDYV7";
 
-const syncState = { client: null, user: null, mode: "signin", timer: null, savedTimer: null, pushing: false, pending: false, reconciledFor: null, authBusy: false, ready: false, cloudSig: "" };
+const syncState = { client: null, user: null, mode: "signin", timer: null, savedTimer: null, pushing: false, pending: false, reconciledFor: null, authBusy: false, ready: false, cloudSig: "", loggingOut: false };
 
 function syncAvailable() {
   return (typeof window.supabase !== "undefined") && window.supabase && (typeof window.supabase.createClient === "function");
@@ -7027,6 +7027,7 @@ async function syncPush(opts) {
     }, 2200);
     /* 🛡️ 하루 1회 자동 백업 — 실패해도 위 저장 흐름에는 영향 없음 */
     try { await syncDailyBackup(); } catch (e) { console.warn("backup skip", e); }
+    return "pushed";
   } else {
     syncSetBtn("☁️ 저장 실패", "state-error");
     syncStatusText("저장 실패: " + errMsg);
@@ -7379,18 +7380,77 @@ async function syncOnSignedIn() {
   showToast("☁️ 클라우드에 연결됐어요");
 }
 
+/* 🧹 로그아웃할 때만 쓰는 이 기기 기록 비우기 — nb_로 시작하는 모든 키와 nbsync_dirty를 지운다
+   (부팅 때는 절대 부르지 않는다: 비로그인 체험·미니앱 기록이 사라지면 안 된다) */
+function syncClearDeviceRecords() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.indexOf("nb_") === 0 || k === "nbsync_dirty") keys.push(k);
+    }
+    keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    return keys.length;
+  } catch (e) { return 0; }
+}
+
 async function syncLogout() {
   if (!syncState.client) return;
-  try { await syncState.client.auth.signOut(); } catch (e) {}
-  syncState.user = null;
-  syncState.ready = false;
-  syncState.cloudSig = "";
-  syncBackupReset();
-  try { localStorage.removeItem("nbsync_dirty"); } catch (e) {}
-  syncRenderAuth();
-  syncStatusText("로그아웃했어요");
-  syncCloseModal();
-  showToast("로그아웃했어요 · 기록은 이 기기에 남아 있어요");
+  if (syncState.loggingOut) return;
+  /* 로그인 상태가 아니면 이 기기의 기록은 건드리지 않는다 (비로그인 체험 기록 보호) */
+  if (!syncState.user) { syncStatusText("로그아웃 상태예요"); return; }
+  syncState.loggingOut = true;
+  try {
+    /* 1) 아직 클라우드에 못 올린 변경분이 있으면 지우기 전에 먼저 올린다 */
+    const hadPending = (syncReadRaw("nbsync_dirty") === "1") || !!syncState.timer || !!syncState.pushing;
+    if (hadPending) {
+      clearTimeout(syncState.timer);
+      syncState.timer = null;
+      let r = null;
+      try {
+        const t0 = Date.now();
+        while (syncState.pushing && (Date.now() - t0) < 15000) {
+          await new Promise(function (res) { setTimeout(res, 100); });
+        }
+        syncState.pending = false;
+        r = await syncPush({ force: true });
+      } catch (e) { r = null; }
+      const saved = (r === "pushed" || r === "same" || r === "skip") && syncReadRaw("nbsync_dirty") !== "1";
+      if (!saved) {
+        let go = false;
+        try {
+          go = window.confirm("아직 클라우드에 저장되지 않은 변경 사항이 있어요. 저장하지 않고 이 기기의 기록을 비운 채 로그아웃할까요?");
+        } catch (e) { go = false; }
+        if (!go) {
+          syncStatusText("로그아웃을 취소했어요 · 기록은 그대로 있어요");
+          showToast("로그아웃을 취소했어요 · 기록은 그대로 있어요");
+          return;
+        }
+      }
+    }
+    /* 2) 클라우드 로그아웃 */
+    try { await syncState.client.auth.signOut(); } catch (e) {}
+    /* signOut 이 네트워크 문제로 실패해도 이 기기에 로그인 상태가 남지 않게 한다 */
+    try { localStorage.removeItem("nbsync_auth"); } catch (e) {}
+    syncState.user = null;
+    syncState.ready = false;
+    syncState.pending = false;
+    syncState.cloudSig = "";
+    syncState.reconciledFor = null;
+    clearTimeout(syncState.timer);
+    syncState.timer = null;
+    window.__nbSyncTouch = null;
+    syncBackupReset();
+    /* 3) 이 기기의 기록(nb_*)을 모두 비운다 — 클라우드에는 그대로 남아 있다 */
+    syncClearDeviceRecords();
+    /* 4) 안내 토스트 표시를 남기고 새로고침 — 메모리와 화면까지 빈 상태로 되돌린다 */
+    try { sessionStorage.setItem("nbsync_logged_out_toast", "1"); } catch (e) {}
+    syncCloseModal();
+    location.reload();
+  } finally {
+    syncState.loggingOut = false;
+  }
 }
 
 function syncSetMode(mode) {
@@ -7469,6 +7529,17 @@ async function syncWaitLib(maxMs) {
 
 async function syncBoot() {
   syncWireEvents();
+  /* 🧹 로그아웃 직후 새로고침에서 한 번만 안내한다 (토스트 요소 #toastMsg 가 파싱된 뒤에 띄운다) */
+  try {
+    if (sessionStorage.getItem("nbsync_logged_out_toast") === "1") {
+      sessionStorage.removeItem("nbsync_logged_out_toast");
+      const showLogoutToast = function () {
+        showToast("로그아웃했어요 · 이 기기의 기록을 비웠어요 (다시 로그인하면 복원돼요)");
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showLogoutToast, { once: true });
+      else showLogoutToast();
+    }
+  } catch (e) {}
   const loaded = await syncWaitLib(10000);
   if (!loaded) { syncSetBtn("☁️ 오프라인", ""); return; }
   try {
