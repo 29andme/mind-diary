@@ -1640,8 +1640,8 @@
       </div>
       <div id="aiCoachThread" style="display:none; max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; padding-right:2px;"></div>
       <div id="aiCoachText" style="display:none; font-size:11.5px; line-height:1.65; color:var(--muted); white-space:pre-wrap; word-break:break-word; margin-bottom:6px;"></div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <input type="text" id="aiCoachQuestionInput" placeholder="궁금한 내 마음을 물어보거나 이어서 답해 보세요" style="flex:1; min-width:0; font-size:11.5px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); outline:none;">
+      <div style="display:flex; gap:6px; align-items:flex-end;">
+        <textarea id="aiCoachQuestionInput" rows="1" placeholder="궁금한 내 마음을 물어보거나 이어서 답해 보세요" style="flex:1; min-width:0; font-size:11.5px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); outline:none; resize:none; overflow-y:auto; max-height:110px; line-height:1.45; font-family:inherit; box-sizing:border-box;"></textarea>
         <button type="button" class="btn" id="aiCoachBtn" style="font-size:11.5px; padding:6px 11px; white-space:nowrap; flex-shrink:0; touch-action:manipulation;">보내기</button>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap;">
@@ -2493,7 +2493,7 @@ function appendHourSubItems(row, ds, hh, data, subs) {
       if (code === "O") { subInp.style.textDecoration = "line-through"; subInp.style.color = "var(--muted)"; subInp.style.fontWeight = "500"; }
       else if (code === "T") { subInp.style.textDecoration = "none"; subInp.style.color = "var(--orange)"; subInp.style.fontWeight = "500"; }
       else if (code === "X") { subInp.style.textDecoration = "none"; subInp.style.color = "var(--muted)"; subInp.style.fontWeight = "500"; }
-      else { subInp.style.textDecoration = "none"; subInp.style.color = meta ? pal.accent : "var(--text)"; subInp.style.fontWeight = meta ? "600" : ""; }
+      else { subInp.style.textDecoration = "none"; subInp.style.color = "var(--text)"; subInp.style.fontWeight = ""; }
     };
     applySubTextStyle(isDone ? "O" : (st === "done" ? "O" : (st === "missed" ? "X" : st)));
 
@@ -2776,7 +2776,7 @@ function renderTimeline(scrollToNow = false) {
       if (eff === "O") { inp.style.textDecoration = "line-through"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
       else if (eff === "T") { inp.style.textDecoration = "none"; inp.style.color = "var(--orange)"; inp.style.fontWeight = "500"; }
       else if (eff === "X") { inp.style.textDecoration = "none"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
-      else { inp.style.textDecoration = "none"; inp.style.color = hMeta ? hPal.accent : "var(--text)"; inp.style.fontWeight = hMeta ? "600" : ""; }
+      else { inp.style.textDecoration = "none"; inp.style.color = "var(--text)"; inp.style.fontWeight = ""; }
     };
     applyStUI(st);
 
@@ -2885,7 +2885,7 @@ function renderTimeline(scrollToNow = false) {
       if (doneNow) { inp.style.textDecoration = "line-through"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
       else if (stNow === "T") { inp.style.textDecoration = "none"; inp.style.color = "var(--orange)"; inp.style.fontWeight = "500"; }
       else if (stNow === "X") { inp.style.textDecoration = "none"; inp.style.color = "var(--muted)"; inp.style.fontWeight = "500"; }
-      else { inp.style.textDecoration = "none"; inp.style.color = hPal.accent; inp.style.fontWeight = "600"; }
+      else { inp.style.textDecoration = "none"; inp.style.color = "var(--text)"; inp.style.fontWeight = ""; }
     }
     hl.appendChild(row);
     requestAnimationFrame(() => autoResizeLineInput(inp));
@@ -4059,7 +4059,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
   editingAwareIdx = null;
   safeSet("nb_aware_v1", JSON.stringify(awareEntries));
 
-  let toastMsg = savedAiChat.length ? "AI 대화도 함께 저장했어요" : "자각에 바로 이어졌어요";
+  let toastMsg = "자각에 바로 이어졌어요";
 
   if (currentAwareIsAction && selectedAwareNext === "drop") {
     const dropMode = (pendingHouseEdit && pendingHouseEdit.dropMode) || "today";
@@ -4244,11 +4244,19 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
     btn.textContent = on ? "읽는 중…" : LABEL;
   }
 
+  function autoResizeCoachInput() {
+    if (!qInput) return;
+    if (!qInput.value) { qInput.style.height = ""; return; }
+    qInput.style.height = "auto";
+    const maxH = 110;
+    qInput.style.height = Math.min(qInput.scrollHeight + 2, maxH) + "px";
+  }
+
   function resetCoachBox() {
     chatHistory = [];
     lastReply = "";
     box.style.display = "none";
-    if (qInput) qInput.value = "";
+    if (qInput) { qInput.value = ""; qInput.style.height = ""; }
     showStatus("");
     renderThread();
   }
@@ -4348,7 +4356,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
     const prevHistory = chatHistory.slice(-10);
 
     chatHistory.push({ role: "user", text: userDisplay });
-    if (qInput) qInput.value = "";
+    if (qInput) { qInput.value = ""; autoResizeCoachInput(); }
     renderThread();
     setBusy(true);
     showStatus("잠시만요, 적어 주신 마음을 차분히 살펴보고 있어요…");
@@ -4383,12 +4391,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
 
   btn.addEventListener("click", askMind);
   if (qInput) {
-    qInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        e.preventDefault();
-        askMind();
-      }
-    });
+    qInput.addEventListener("input", autoResizeCoachInput);
   }
 
   appendBtn.addEventListener("click", () => {
