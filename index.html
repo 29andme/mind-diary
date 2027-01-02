@@ -1644,9 +1644,12 @@
         <input type="text" id="aiCoachQuestionInput" placeholder="궁금한 내 마음을 물어보거나 이어서 답해 보세요" style="flex:1; min-width:0; font-size:11.5px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); outline:none;">
         <button type="button" class="btn" id="aiCoachBtn" style="font-size:11.5px; padding:6px 11px; white-space:nowrap; flex-shrink:0; touch-action:manipulation;">보내기</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
-        <span style="font-size:10.5px; color:var(--muted);">비워 두고 눌러도 지금 적은 글에서 마음을 비춰 볼 수 있어요.</span>
-        <button type="button" class="btn" id="aiCoachAppendBtn" style="display:none; font-size:11px; padding:4px 9px; white-space:nowrap; flex-shrink:0; touch-action:manipulation;">본문에 이어 쓰기</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap;">
+        <span style="font-size:10.5px; color:var(--muted); flex:1 1 130px; min-width:0;">비워 두고 눌러도 지금 적은 글에서 마음을 비춰 볼 수 있어요.</span>
+        <span style="display:inline-flex; gap:6px; flex-shrink:0; margin-left:auto;">
+          <button type="button" class="btn" id="aiCoachAppendBtn" style="display:none; font-size:11px; padding:4px 9px; white-space:nowrap; flex-shrink:0; touch-action:manipulation;">마지막 답 넣기</button>
+          <button type="button" class="btn" id="aiCoachAppendAllBtn" style="display:none; font-size:11px; padding:4px 9px; white-space:nowrap; flex-shrink:0; touch-action:manipulation;">전체 대화 넣기</button>
+        </span>
       </div>
     </div>
 
@@ -3956,6 +3959,7 @@ function openAwareDialogue(planTitle, isAction = true) {
   document.getElementById("modalAwareFree").value = "";
   setAwareGuideOpen(false);
   document.getElementById("saveAwareModalBtn").textContent = "저장하기";
+  if (window.MindDiaryAiCoach && typeof window.MindDiaryAiCoach.reset === "function") window.MindDiaryAiCoach.reset();
   document.getElementById("awareModal").classList.add("open");
   requestAnimationFrame(autoResizeAwareFree);
 }
@@ -3994,6 +3998,12 @@ function openEditAwareDialogue(idx) {
   setAwareGuideOpen(false);
   document.getElementById("saveAwareModalBtn").textContent = "저장하기";
   document.getElementById("awareModal").classList.add("open");
+  const coachApi = window.MindDiaryAiCoach;
+  if (Array.isArray(en.aiChat) && en.aiChat.length && coachApi && typeof coachApi.loadHistory === "function") {
+    coachApi.loadHistory(en.aiChat, true);
+  } else if (coachApi && typeof coachApi.reset === "function") {
+    coachApi.reset();
+  }
   requestAnimationFrame(() => {
     ta.scrollTop = 0;
   });
@@ -4004,6 +4014,12 @@ document.getElementById("cancelAwareModalBtn").addEventListener("click", () => {
 document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
   const rawFreeVal = document.getElementById("modalAwareFree").value.trim();
   const freeVal = stripRichTags(rawFreeVal).trim() ? rawFreeVal : "";
+  const coachHistory = (window.MindDiaryAiCoach && typeof window.MindDiaryAiCoach.getHistory === "function")
+    ? window.MindDiaryAiCoach.getHistory()
+    : [];
+  const savedAiChat = (Array.isArray(coachHistory) ? coachHistory : [])
+    .filter(t => t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim())
+    .map(t => ({ role: t.role, text: t.text }));
 
   let editedPlanTitle = (document.getElementById("modalTodoTitle").value || "").trim() || targetAwarePlanTitle || "오늘 하루";
   const oldPlain = stripRichTags(targetAwarePlanTitle).trim();
@@ -4013,6 +4029,12 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
   }
   const saveOrigin = currentAwareIsAction ? (selectedAwareOrigin || undefined) : undefined;
   const saveNext = currentAwareIsAction ? (selectedAwareNext || undefined) : undefined;
+  const hasRoutinePlanAction = currentAwareIsAction && (selectedAwareNext === "drop" || selectedAwareNext === "edit");
+  if (!freeVal && !savedAiChat.length && editingAwareIdx === null && !hasRoutinePlanAction) {
+    if (typeof showToast === "function") showToast("지금 떠오르는 생각을 한 줄만 적어 보세요");
+    return;
+  }
+  const aiChatField = savedAiChat.length ? { aiChat: savedAiChat } : {};
   if (editingAwareIdx !== null && awareEntries[editingAwareIdx]) {
     awareEntries[editingAwareIdx] = {
       date: awareEntries[editingAwareIdx].date,
@@ -4020,7 +4042,8 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
       free: freeVal,
       fromAction: currentAwareIsAction,
       origin: saveOrigin,
-      nextChoice: saveNext
+      nextChoice: saveNext,
+      ...aiChatField
     };
   } else {
     awareEntries.unshift({
@@ -4029,13 +4052,14 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
       free: freeVal,
       fromAction: currentAwareIsAction,
       origin: saveOrigin,
-      nextChoice: saveNext
+      nextChoice: saveNext,
+      ...aiChatField
     });
   }
   editingAwareIdx = null;
   safeSet("nb_aware_v1", JSON.stringify(awareEntries));
 
-  let toastMsg = "자각에 바로 이어졌어요";
+  let toastMsg = savedAiChat.length ? "AI 대화도 함께 저장했어요" : "자각에 바로 이어졌어요";
 
   if (currentAwareIsAction && selectedAwareNext === "drop") {
     const dropMode = (pendingHouseEdit && pendingHouseEdit.dropMode) || "today";
@@ -4166,6 +4190,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
   const qInput = document.getElementById("aiCoachQuestionInput");
   const btn = document.getElementById("aiCoachBtn");
   const appendBtn = document.getElementById("aiCoachAppendBtn");
+  const appendAllBtn = document.getElementById("aiCoachAppendAllBtn");
   const clearBtn = document.getElementById("aiCoachClearBtn");
   const closeBtn = document.getElementById("aiCoachCloseBtn");
   const modal = document.getElementById("awareModal");
@@ -4190,6 +4215,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
 
   function renderThread() {
     threadEl.innerHTML = "";
+    if (appendAllBtn) appendAllBtn.style.display = chatHistory.length ? "inline-flex" : "none";
     if (!chatHistory.length) {
       threadEl.style.display = "none";
       if (clearBtn) clearBtn.style.display = "none";
@@ -4225,6 +4251,69 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
     if (qInput) qInput.value = "";
     showStatus("");
     renderThread();
+  }
+
+  // 저장해 둔 AI 대화(entry.aiChat)를 말풍선으로 복원한다
+  function loadHistory(arr, autoOpen) {
+    const list = Array.isArray(arr) ? arr : [];
+    chatHistory = list
+      .filter(t => t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim())
+      .map(t => ({ role: t.role, text: t.text }));
+    lastReply = "";
+    for (let i = chatHistory.length - 1; i >= 0; i--) {
+      if (chatHistory[i].role === "model") { lastReply = chatHistory[i].text; break; }
+    }
+    showStatus("");
+    if (!chatHistory.length) {
+      resetCoachBox();
+      return;
+    }
+    renderThread();
+    if (autoOpen) {
+      box.style.display = "block";
+      threadEl.scrollTop = threadEl.scrollHeight;
+    }
+  }
+
+  function getHistory() {
+    return chatHistory.map(t => ({ role: t.role, text: t.text }));
+  }
+
+  function appendTextToMemo(text, toastMsg) {
+    const el = memoEl();
+    if (!el || !text) return;
+    const raw = el.value;
+    if (/<b>/i.test(raw)) {
+      const base = sanitizeRichHtml(el.innerHTML).replace(/(<br>)+$/g, "");
+      el.innerHTML = (base ? base + "<br><br>" : "") + sanitizeRichHtml(text);
+    } else {
+      const cur = raw.trim();
+      el.value = cur ? cur + "\n\n" + text : text;
+    }
+    if (typeof autoResizeAwareFree === "function") autoResizeAwareFree();
+    if (typeof showToast === "function") showToast(toastMsg);
+  }
+
+  function buildAllChatText() {
+    const blocks = [];
+    let i = 0;
+    while (i < chatHistory.length) {
+      const turn = chatHistory[i];
+      if (turn.role === "user") {
+        const nextTurn = chatHistory[i + 1];
+        if (nextTurn && nextTurn.role === "model") {
+          blocks.push("나: " + turn.text + "\n답: " + nextTurn.text);
+          i += 2;
+        } else {
+          blocks.push("나: " + turn.text);
+          i += 1;
+        }
+      } else {
+        blocks.push("답: " + turn.text);
+        i += 1;
+      }
+    }
+    return blocks.join("\n\n");
   }
 
   toggleBtn.addEventListener("click", () => {
@@ -4303,19 +4392,17 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
   }
 
   appendBtn.addEventListener("click", () => {
-    const el = memoEl();
-    if (!el || !lastReply) return;
-    const raw = el.value;
-    if (/<b>/i.test(raw)) {
-      const base = sanitizeRichHtml(el.innerHTML).replace(/(<br>)+$/g, "");
-      el.innerHTML = (base ? base + "<br><br>" : "") + sanitizeRichHtml(lastReply);
-    } else {
-      const cur = raw.trim();
-      el.value = cur ? cur + "\n\n" + lastReply : lastReply;
-    }
-    if (typeof autoResizeAwareFree === "function") autoResizeAwareFree();
-    if (typeof showToast === "function") showToast("살펴본 내용을 본문에 이어 썼어요");
+    if (!lastReply) return;
+    appendTextToMemo(lastReply, "살펴본 내용을 본문에 이어 썼어요");
   });
+
+  if (appendAllBtn) {
+    appendAllBtn.addEventListener("click", () => {
+      const allText = buildAllChatText();
+      if (!allText) return;
+      appendTextToMemo(allText, "대화 내용을 본문에 담았어요");
+    });
+  }
 
   if (closeBtn) {
     closeBtn.addEventListener("click", () => {
@@ -4323,14 +4410,13 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
     });
   }
 
-  // 모달을 열 때마다 대화 상태 초기화
-  if (modal && typeof MutationObserver === "function") {
-    new MutationObserver(() => {
-      if (modal.classList.contains("open")) resetCoachBox();
-    }).observe(modal, { attributes: true, attributeFilter: ["class"] });
-  }
-
-  window.MindDiaryAiCoach = { reset: resetCoachBox, url: AI_COACH_URL };
+  // 모달을 열 때의 대화 상태는 openAwareDialogue(새 기록 → reset)와 openEditAwareDialogue(저장된 aiChat → loadHistory)에서 직접 맞춘다.
+  window.MindDiaryAiCoach = {
+    reset: resetCoachBox,
+    getHistory: getHistory,
+    loadHistory: loadHistory,
+    url: AI_COACH_URL
+  };
 })();
 /* ===== 💬 내 마음 물어보기 (Gemini 멀티턴 대화) 끝 ===== */
 
@@ -4342,11 +4428,25 @@ function renderAwareItemBox(en, idx) {
   const planLabel = en.plan
     ? ` · ${esc(stripRichTags(en.plan))}`
     : (en.free === undefined ? " · 자각" : "");
+  const aiChat = Array.isArray(en.aiChat)
+    ? en.aiChat.filter(t => t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim())
+    : [];
+  const chatBadge = aiChat.length
+    ? `<span class="aware-chat-badge" style="font-size:10px; font-weight:700; color:var(--muted); background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:1px 7px; white-space:nowrap; flex-shrink:0;">대화 ${aiChat.length}</span>`
+    : "";
+  const freePlain = stripRichTags(en.free || "").trim();
+  let chatPreview = "";
+  if (!freePlain && aiChat.length) {
+    const firstUser = aiChat.find(t => t.role === "user");
+    const pick = firstUser || aiChat[0];
+    const line = pick.text.replace(/\s+/g, " ").trim();
+    chatPreview = `<div class="aware-chat-preview" style="font-size:11.5px; color:var(--muted); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${firstUser ? "나" : "답"}: ${esc(line)}</div>`;
+  }
   box.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <span style="font-size:12px; font-weight:700; color:var(--orange); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📅 ${en.date}${planLabel}</span>
-      <button class="del-btn" style="font-size:13px; flex-shrink:0;">×</button>
-    </div>
+      <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">${chatBadge}<button class="del-btn" style="font-size:13px; flex-shrink:0;">×</button></span>
+    </div>${chatPreview}
   `;
   box.addEventListener("click", () => openEditAwareDialogue(idx));
   box.querySelector(".del-btn").addEventListener("click", (e) => {
