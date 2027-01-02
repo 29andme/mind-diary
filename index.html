@@ -447,12 +447,23 @@
   }
   @media (min-width: 1040px) {
     .mobile-tabs { display: none !important; }
+    /* PC 3단: 데일리(왼쪽) | 주간(가운데) | 월간(오른쪽 위) + 다시 바라볼 일·나와의 대화(오른쪽 아래) */
     .desktop-grid {
       display: grid;
-      grid-template-columns: 1fr 1.08fr 1fr;
+      grid-template-columns: 1.05fr 1fr 1fr;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "day week month"
+        "day week todo";
       gap: 16px; align-items: start;
     }
     .col-panel { display: block !important; }
+    #panel-month-week { display: contents !important; }
+    #panel-day { grid-area: day; }
+    #panel-week { grid-area: week; margin-bottom: 0; }
+    #panel-month { grid-area: month; margin-bottom: 0; }
+    #panel-todo { grid-area: todo; }
+    #panel-day > .card { margin-bottom: 0; }
   }
 
   /* Col 1: Timeline */
@@ -1386,7 +1397,7 @@
       <div class="card" style="height: 100%;">
         <div class="card-head">
           <div>
-            <h3>⏰ 시간별 실행 계획</h3>
+            <h3>데일리 실행 계획</h3>
             <p class="sub" id="activeDaySub">05:00부터 24:00까지 하루의 흐름</p>
           </div>
           <button class="btn btn-sm" id="toggleHlBtn" title="형광펜">🖍️</button>
@@ -1428,7 +1439,7 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>🪞 다시 바라볼 일</h3>
+            <h3>다시 바라볼 일</h3>
             <p class="sub">진정으로 원하는지 돌아보고, 루틴과 행동을 내 마음대로 수정해요</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1444,7 +1455,7 @@
       <div class="card">
         <div class="card-head">
           <div>
-            <h3>🌿 나와의 대화</h3>
+            <h3>나와의 대화</h3>
             <p class="sub">내 안의 마음에 귀 기울이고 안아주기</p>
           </div>
           <button class="btn btn-sm" id="addAwareEntryBtn">+ 메모 추가</button>
@@ -1485,7 +1496,7 @@
       <div class="card" id="panel-week">
         <div class="card-head">
           <div>
-            <h3>🗓️ 이번 주 흐름</h3>
+            <h3>주간 계획</h3>
           </div>
           <span id="weekMonthBadge" style="font-size:11.5px; color:var(--muted); font-weight:700;"></span>
         </div>
@@ -2837,7 +2848,7 @@ function renderDayRoutineBar() {
   wrap.className = "day-routine-bar";
   const head = document.createElement("div");
   head.className = "day-routine-bar-head";
-  head.innerHTML = `<span>🧭 이번달 루틴 (톡 눌러 오늘 할 일에 담기)</span>`;
+  head.innerHTML = `<span>이번달 루틴 (톡 눌러 오늘 할 일에 담기)</span>`;
   wrap.appendChild(head);
 
   const chips = document.createElement("div");
@@ -3066,7 +3077,7 @@ function renderDayWeekGoalBanner() {
   box.title = goal;
   const lb = document.createElement("span");
   lb.className = "gw-label";
-  lb.textContent = "🎯 이번 주 목표:";
+  lb.textContent = "이번 주 목표:";
   const tx = document.createElement("span");
   tx.className = "gw-text";
   tx.textContent = goal;
@@ -3132,7 +3143,7 @@ function renderDayWeekPlanBanner() {
   const head = document.createElement("div");
   head.className = "day-routine-bar-head";
   const headTitle = document.createElement("span");
-  headTitle.textContent = "📌 오늘의 행동";
+  headTitle.textContent = "오늘의 행동";
   const goExecBtn = document.createElement("button");
   goExecBtn.type = "button";
   goExecBtn.textContent = "📊 이번달 실행표";
@@ -4521,7 +4532,7 @@ function renderMonthExecTable() {
 
   const head = document.createElement("div");
   head.className = "exec-table-head";
-  head.innerHTML = `<span>📊 이번달 실행표</span><span class="exec-table-legend">눌러서 O · X · △ 전환</span>`;
+  head.innerHTML = `<span>이번달 실행표</span><span class="exec-table-legend">눌러서 O · X · △ 전환</span>`;
   wrap.appendChild(head);
 
   monthWeeks.forEach((mon, wIdx) => {
@@ -4924,7 +4935,7 @@ function renderRoutineCardsInto(targetId, ym, curWeek) {
 
   const head = document.createElement("div");
   head.className = "routine-tracker-head";
-  head.innerHTML = `<span>🧭 이번달 영역별 루틴</span><span style="font-weight:500; font-size:10px;">행동을 눌러 요일에 배치</span>`;
+  head.innerHTML = `<span>이번달 영역별 루틴</span><span style="font-weight:500; font-size:10px;">행동을 눌러 요일에 배치</span>`;
   wrap.appendChild(head);
 
   const gridWrap = document.createElement("div");
@@ -5126,7 +5137,7 @@ function renderWeekSpectrum(statsObj) {
   const active = stats.filter(s => s.planned > 0);
   if (!totalPlanned) {
     wrap.innerHTML = `<div class="week-spectrum-card">
-      <div class="week-spectrum-head"><span>🌈 주간 아이덴티티 스펙트럼</span></div>
+      <div class="week-spectrum-head"><span>주간 아이덴티티 스펙트럼</span></div>
       <div class="week-spectrum-empty">위 '이번달 영역별 루틴'에서 행동을 눌러 요일을 배치하면 이번 주 정체성 비율이 원형 링으로 채워져요.</div>
     </div>`;
     return;
@@ -5144,7 +5155,7 @@ function renderWeekSpectrum(statsObj) {
   const ringTitle = active.map(s => `${s.title} ${s.sharePct}%`).join(" · ");
   wrap.innerHTML = `<div class="week-spectrum-card">
     <div class="week-spectrum-head">
-      <span>🌈 주간 아이덴티티 스펙트럼</span>
+      <span>주간 아이덴티티 스펙트럼</span>
       <span style="font-size:11px; font-weight:600; color:var(--muted);">총 ${totalPlanned}개 중 ${totalDone}개 완료</span>
     </div>
     <div class="week-spectrum-body">
@@ -5196,7 +5207,7 @@ function renderWeekIdentityCharts(statsObj) {
 
   wrap.innerHTML = `<div class="week-balance-card">
     <div class="week-balance-title">
-      <span>✨ 이번 주 나의 정체성 균형</span>
+      <span>이번 주 나의 정체성 균형</span>
       <span style="font-size:10.5px; font-weight:500; color:var(--muted);">계획 대비 달성</span>
     </div>
     <div class="week-balance-grid">
