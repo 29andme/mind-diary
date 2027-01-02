@@ -955,29 +955,43 @@
     position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%;
     background: var(--orange); pointer-events: none;
   }
-  /* 같은 시간 칸에 겹친 기존 일정(아래 줄) */
+  /* 같은 시간 칸에 추가된 일정(겹친 루틴·Enter로 추가한 일반 일정) — 첫 줄(.hour-row)과 똑같은 3열(40px | 할 일 | 82px 체크)의 대등한 줄 */
   .hour-sub-list {
     grid-column: 2 / 4; display: flex; flex-direction: column;
-    border-top: 1px dashed var(--border); margin-left: 1px; min-width: 0;
+    margin-left: 0; min-width: 0;
   }
   .hour-sub-item {
-    display: flex; align-items: center; gap: 4px; min-height: 30px;
-    padding: 3px 4px 3px 5px; min-width: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 82px;
+    align-items: stretch; gap: 0; min-width: 0; min-height: 31px;
   }
-  .hour-sub-item + .hour-sub-item { border-top: 1px dashed var(--border); }
-  .hour-sub-mark { font-size: 10px; color: var(--muted); flex-shrink: 0; line-height: 1; }
+  .hour-sub-item + .hour-sub-item { border-top: 1px solid var(--border); }
+  .hour-sub-task {
+    position: relative; display: flex; align-items: center; min-width: 0;
+    border-left: 1px solid var(--border);
+  }
   .hour-sub-input {
     flex: 1; min-width: 0; border: none !important; border-radius: 0 !important;
-    background: transparent !important; padding: 3px 2px !important;
-    font-size: 11.5px !important; line-height: 1.4 !important;
-    font-family: inherit; min-height: 24px;
+    background: transparent; padding: 7px 6px !important; font-size: 12.5px !important;
+    line-height: 1.45 !important; font-family: inherit; min-height: 31px;
+    resize: none; overflow: hidden;
   }
+  .hour-sub-act {
+    display: flex; align-items: center; justify-content: center;
+    width: 82px; flex-shrink: 0; border-left: 1px solid var(--border); padding: 4px 2px;
+  }
+  .hour-sub-act-inner { display: flex; align-items: center; gap: 4px; }
   .hour-sub-btn {
     width: 21px; height: 21px; border-radius: 50%; padding: 0;
     border: 1px solid var(--border); background: var(--surface); color: var(--muted);
     font-size: 10px; font-weight: 700; line-height: 1; cursor: pointer; font-family: inherit;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  .hour-sub-del {
+    width: 20px; height: 20px; border: none; border-radius: 50%; padding: 0; margin-right: 4px;
+    background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer;
+    font-family: inherit; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .hour-sub-del:hover { background: var(--surface-2); }
   .hour-pick-remove {
     margin-top: 9px; width: 100%; min-height: 40px; border-radius: 10px;
     border: 1px solid #E7C4C4; background: #FDECEC; color: #B04141;
@@ -2122,43 +2136,81 @@ function placeRoutineInDayHours(ds, r, hh, source, silentToast) {
   return stacked ? "stacked" : "placed";
 }
 
-function setRoutineDoneEverywhere(ds, routineKey, done) {
-  if (!routineKey) return;
-  ensureDay(ds);
+// 루틴 실행 상태 표기 통일: 이번달 실행표·루틴 저장값은 "" / "O" / "△" / "X",
+// 시간표(hourStatus·보조 슬롯 status)는 "" / "O" / "T" / "X"(또는 예전 값 done·missed)를 쓴다.
+function normExecState(v) {
+  if (v === true || v === "O" || v === "done") return "O";
+  if (v === "T" || v === "△") return "△";
+  if (v === "X" || v === "missed") return "X";
+  return "";
+}
+
+// 루틴 실행 상태 하나(""·"O"·"△"·"X")를 이번달 실행표(routineChecks) · 다시 바라볼 일(todos) ·
+// 시간표(hourStatus 또는 보조 슬롯 status)에 한 번에 반영하고 저장한다.
+// → 시간표 O·△·X와 다시 바라볼 일 체크가 곧바로 이번달 실행표에 나타난다.
+function applyRoutineExecState(ds, routineKey, routineText, state, opts) {
+  if (!ds || !routineKey) return { hour: false, todo: false };
+  opts = opts || {};
+  const st = normExecState(state);
+  const hourCode = st === "△" ? "T" : st;
+  if (!routineChecks[ds]) routineChecks[ds] = {};
+  if (st) routineChecks[ds][routineKey] = st;
+  else delete routineChecks[ds][routineKey];
+  if (Object.keys(routineChecks[ds]).length === 0) delete routineChecks[ds];
+
+  let hourHit = false;
+  let todoHit = false;
   const d = daysData[ds];
-  if (!Array.isArray(d.todos)) d.todos = [];
-  const loc = findRoutineHourSlot(ds, routineKey);
-  let meta = null;
-  let hourTxt = "";
-  if (loc) {
-    if (loc.subIdx >= 0) {
-      const subIt = getHourSubItems(d, loc.hh)[loc.subIdx];
-      meta = (subIt && subIt.meta) || null;
-      hourTxt = stripRichTags((subIt && subIt.text) || "").trim();
-    } else {
-      meta = (d.hourMeta && d.hourMeta[loc.hh]) || null;
-      hourTxt = stripRichTags((d.hours && d.hours[loc.hh]) || "").trim();
+  if (d) {
+    const monthR = getMonthRoutines(ds.slice(0, 7)).find(x => x.key === routineKey) || null;
+    const targetTxt = stripRichTags(routineText || "").trim() || (monthR ? (monthR.text || "").trim() : "");
+    if (!Array.isArray(d.todos)) d.todos = [];
+    d.todos.forEach(td => {
+      const isKey = td.routineKey === routineKey;
+      // routineKey 없이 이름만 같은 루틴 항목도 함께 맞춘다
+      const isTxt = !td.routineKey && !!targetTxt && stripRichTags(td.text || "").trim() === targetTxt;
+      if (isKey || isTxt) { todoHit = true; td.done = (st === "O"); }
+    });
+    const loc = findRoutineHourSlot(ds, routineKey);
+    if (loc) {
+      hourHit = true;
+      if (loc.subIdx >= 0) {
+        const it = getHourSubItems(d, loc.hh)[loc.subIdx];
+        if (it) it.status = hourCode;
+      } else {
+        if (!d.hourStatus) d.hourStatus = {};
+        if (hourCode) d.hourStatus[loc.hh] = hourCode;
+        else delete d.hourStatus[loc.hh];
+      }
+    }
+    // 시간표에는 있는데 '다시 바라볼 일'에 없는 루틴이면 함께 만들어 둔다
+    if (!todoHit && (hourHit || opts.createTodo)) {
+      const meta = getSlotMetaAt(d, loc) || {};
+      d.todos.push({
+        text: targetTxt || "",
+        done: (st === "O"),
+        areaTitle: meta.areaTitle || (monthR && monthR.areaTitle) || "",
+        color: meta.color || (monthR && monthR.color) || "",
+        routineKey: routineKey
+      });
+      todoHit = true;
     }
   }
-  let td = d.todos.find(t => (t.routineKey && t.routineKey === routineKey) || (hourTxt && (t.text || "").trim() === hourTxt));
-  if (!td) {
-    const monthR = getMonthRoutines(ds.slice(0, 7)).find(x => x.key === routineKey);
-    td = {
-      text: (monthR && monthR.text) || hourTxt || "",
-      done: !!done,
-      areaTitle: (meta && meta.areaTitle) || (monthR && monthR.areaTitle) || "",
-      color: (meta && meta.color) || (monthR && monthR.color) || "",
-      routineKey: routineKey
-    };
-    d.todos.push(td);
-  }
-  td.done = !!done;
-  if (!routineChecks[ds]) routineChecks[ds] = {};
-  if (done) routineChecks[ds][routineKey] = "O";
-  else if (routineChecks[ds][routineKey] === "O" || routineChecks[ds][routineKey] === true) delete routineChecks[ds][routineKey];
-  setRoutineHourStatus(ds, routineKey, !!done);
   safeSet("nb_routine_checks_v1", JSON.stringify(routineChecks));
-  safeSet("nb_days_v1", JSON.stringify(daysData));
+  if (d) safeSet("nb_days_v1", JSON.stringify(daysData));
+  return { hour: hourHit, todo: todoHit };
+}
+
+function setRoutineDoneEverywhere(ds, routineKey, done) {
+  const d = daysData[ds];
+  const loc = findRoutineHourSlot(ds, routineKey);
+  let hourTxt = "";
+  if (d && loc) {
+    hourTxt = loc.subIdx >= 0
+      ? stripRichTags(((getHourSubItems(d, loc.hh)[loc.subIdx] || {}).text) || "").trim()
+      : stripRichTags((d.hours && d.hours[loc.hh]) || "").trim();
+  }
+  return applyRoutineExecState(ds, routineKey, hourTxt, done ? "O" : "", { createTodo: true });
 }
 
 function updateProgress() {}
@@ -2417,25 +2469,20 @@ function appendHourSubItems(row, ds, hh, data, subs) {
     item.dataset.subIdx = String(idx);
     const meta = (it.meta && it.meta.routineKey) ? it.meta : null;
     const pal = meta ? (getHousePaletteByColor(meta.color) || HOUSE_PALETTES["#FB7185"]) : null;
+    // 첫 줄(.hour-row)과 똑같은 3열 구조(40px 시간 칸은 비움 | 할 일 칸 | 82px 체크 칸) — 대등한 한 줄로 그린다
+    const task = document.createElement("div");
+    task.className = "hour-sub-task";
     if (meta) {
       item.classList.add("is-routine");
       item.dataset.routineKey = meta.routineKey;
-      item.style.borderLeft = `3px solid ${pal.border}`;
-      item.style.background = pal.soft;
-      item.style.borderRadius = "0 6px 6px 0";
+      task.style.borderLeft = `4px solid ${pal.border}`;
+      task.style.background = pal.soft;
+      task.style.borderRadius = "0 6px 6px 0";
     }
-    const mark = document.createElement("span");
-    mark.className = "hour-sub-mark";
-    if (meta) {
-      mark.textContent = "↳";
-      mark.title = "같은 시간에 내려온 기존 일정";
-    } else {
-      mark.textContent = it.plain ? "·" : "↳";
-      mark.title = it.plain ? "같은 시간 개인 일정" : "같은 시간에 내려온 기존 일정";
-    }
-    item.appendChild(mark);
-
-    const subInp = makeRichDiv("hour-sub-input", `${hh}:00 추가 일정`, it.text || "");
+    const subInp = makeRichDiv("hour-sub-input", `${hh}:00 일정`, it.text || "");
+    subInp.style.borderLeft = "none";
+    subInp.style.flex = "1";
+    subInp.style.minWidth = "0";
     const st = it.status || "";
     const subTodo = meta
       ? (data.todos || []).find(td => (td.routineKey && td.routineKey === meta.routineKey) || (td.text || "").trim() === stripRichTags(it.text || "").trim())
@@ -2448,13 +2495,81 @@ function appendHourSubItems(row, ds, hh, data, subs) {
       else { subInp.style.textDecoration = "none"; subInp.style.color = meta ? pal.accent : "var(--text)"; subInp.style.fontWeight = meta ? "600" : ""; }
     };
     applySubTextStyle(isDone ? "O" : (st === "done" ? "O" : (st === "missed" ? "X" : st)));
+
+    let btnAware = null;
+    let actInner = null;
+    const refreshAct = () => {
+      const show = !!stripRichTags(subInp.value).trim();
+      if (actInner) actInner.style.visibility = show ? "visible" : "hidden";
+      if (btnAware) btnAware.style.display = show ? "inline-flex" : "none";
+    };
+
     subInp.addEventListener("input", () => {
       const cur = getHourSubItems(data, hh)[idx];
       if (!cur) return;
       cur.text = subInp.value;
       safeSet("nb_days_v1", JSON.stringify(daysData));
+      refreshAct();
     });
-    item.appendChild(subInp);
+    task.appendChild(subInp);
+
+    if (meta) {
+      // 첫 줄의 루틴 메모 버튼과 같은 자리·모양
+      const taskTitle = stripRichTags(it.text || "").trim() || `${hh}:00 일정`;
+      const linkedIdx = (typeof awareEntries !== "undefined")
+        ? awareEntries.findIndex(en => en.date === ds && en.plan && en.plan.trim() === taskTitle)
+        : -1;
+      const hasAware = linkedIdx !== -1 && Boolean(
+        (awareEntries[linkedIdx].free && awareEntries[linkedIdx].free.trim()) ||
+        (awareEntries[linkedIdx].notice && awareEntries[linkedIdx].notice.trim()) ||
+        (awareEntries[linkedIdx].love && awareEntries[linkedIdx].love.trim()) ||
+        (awareEntries[linkedIdx].desire && awareEntries[linkedIdx].desire.trim())
+      );
+      btnAware = document.createElement("button");
+      btnAware.type = "button";
+      btnAware.textContent = "메모";
+      btnAware.style.cssText = hasAware
+        ? `height:20px; border-radius:999px; padding:0 6px; font-size:10px; font-weight:700; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--orange); background:var(--orange-soft); color:var(--orange); white-space:nowrap; margin-right:4px; flex-shrink:0;`
+        : `height:20px; border-radius:999px; padding:0 6px; font-size:10px; font-weight:600; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border); background:transparent; color:var(--muted); white-space:nowrap; margin-right:4px; flex-shrink:0;`;
+      btnAware.addEventListener("click", () => {
+        openAwareDialogue(stripRichTags(subInp.value).trim() || `${hh}:00 일정`);
+      });
+      task.appendChild(btnAware);
+
+      const moveBtn = document.createElement("button");
+      moveBtn.type = "button";
+      moveBtn.className = "hour-move-btn hour-sub-move";
+      moveBtn.textContent = "⏰";
+      moveBtn.title = "시간 옮기기";
+      moveBtn.style.border = `1px solid ${pal.border}`;
+      moveBtn.style.color = pal.accent;
+      moveBtn.addEventListener("click", () => {
+        openHourPicker(ds, {
+          routineKey: meta.routineKey,
+          text: stripRichTags(it.text || ""),
+          areaTitle: meta.areaTitle || "",
+          color: meta.color || ""
+        });
+      });
+      task.appendChild(moveBtn);
+    } else {
+      // 첫 줄의 메모 버튼과 같은 자리(할 일 칸 우측 끝)에 작은 × 삭제 버튼만 조용히 둔다
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "hour-sub-del";
+      delBtn.textContent = "×";
+      delBtn.title = "이 일정 지우기";
+      delBtn.addEventListener("click", () => {
+        const arr = getHourSubItems(data, hh).slice();
+        arr.splice(idx, 1);
+        setHourSubItems(data, hh, arr);
+        safeSet("nb_days_v1", JSON.stringify(daysData));
+        pendingHourSubFocus = { ds, hh, kind: "main" };
+        renderTimeline();
+      });
+      task.appendChild(delBtn);
+    }
+
     // 루틴 줄(겹친 루틴 포함)에서 Enter → 루틴 글씨·연동은 그대로 두고 바로 아래에 검정 일반 일정 줄을 새로 연다.
     // 한글 조합 중(isComposing·keyCode 229)에는 절대 가로채지 않는다.
     if (meta) {
@@ -2488,117 +2603,53 @@ function appendHourSubItems(row, ds, hh, data, subs) {
       });
     }
 
-    // ↥ 이 시간 맨 위로 올리기
-    const upBtn = document.createElement("button");
-    upBtn.type = "button";
-    upBtn.className = "hour-sub-btn hour-sub-up";
-    upBtn.textContent = "↥";
-    upBtn.title = "이 시간 맨 위로 올리기";
-    upBtn.addEventListener("click", () => {
-      if (promoteHourSubItemToMain(data, hh, idx)) {
-        safeSet("nb_days_v1", JSON.stringify(daysData));
-        renderTimeline();
-        renderDayWeekPlanBanner();
-        renderTodos();
-      }
-    });
-    item.appendChild(upBtn);
-
-    if (meta) {
-      const moveBtn = document.createElement("button");
-      moveBtn.type = "button";
-      moveBtn.className = "hour-sub-btn hour-sub-move";
-      moveBtn.textContent = "⏰";
-      moveBtn.title = "시간 옮기기";
-      moveBtn.style.borderColor = pal.border;
-      moveBtn.style.color = pal.accent;
-      moveBtn.addEventListener("click", () => {
-        openHourPicker(ds, {
-          routineKey: meta.routineKey,
-          text: stripRichTags(it.text || ""),
-          areaTitle: meta.areaTitle || "",
-          color: meta.color || ""
-        });
-      });
-      item.appendChild(moveBtn);
-      // 겹침 아래 줄로 내려간 루틴도 시계 뒤 동그라미 체크 없이 오른쪽 O·△·X로 완료를 누른다
-      const stNorm = st === "done" ? "O" : (st === "missed" ? "X" : (st || ""));
-      const codes = [["O", "O"], ["T", "△"], ["X", "X"]];
-      codes.forEach(([code, label]) => {
-        const sb = document.createElement("button");
-        sb.type = "button";
-        sb.className = "hour-sub-btn hour-sub-st";
-        sb.textContent = label;
-        sb.dataset.code = code;
-        sb.title = code === "O" ? "완료" : (code === "T" ? "부분 완료" : "못 함");
-        const on = (stNorm === code) || (code === "O" && isDone);
-        if (on) {
-          sb.style.background = code === "O" ? "var(--accent-soft)" : (code === "T" ? "var(--orange-soft)" : "#FDECEC");
-          sb.style.borderColor = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#D97777");
-          sb.style.color = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#C04848");
-        }
-        sb.addEventListener("click", () => {
-          const cur = getHourSubItems(data, hh)[idx];
-          if (!cur) return;
-          const curNorm = cur.status === "done" ? "O" : cur.status === "missed" ? "X" : (cur.status || "");
-          const next = curNorm === code ? "" : code;
-          if (code === "O") {
-            setRoutineDoneEverywhere(ds, meta.routineKey, next === "O");
-          } else {
-            if (isDone) setRoutineDoneEverywhere(ds, meta.routineKey, false);
-            const cur2 = getHourSubItems(data, hh)[idx];
-            if (cur2) cur2.status = next;
-            safeSet("nb_days_v1", JSON.stringify(daysData));
-          }
+    // 체크 칸: 첫 줄과 같은 82px 칸에 O·△·X 동그라미 버튼을 같은 열로 맞춘다
+    const actWrap = document.createElement("div");
+    actWrap.className = "hour-sub-act";
+    actInner = document.createElement("div");
+    actInner.className = "hour-sub-act-inner";
+    const stNorm = normExecState(st) || (isDone ? "O" : "");
+    const codes = [["O", "O"], ["T", "△"], ["X", "X"]];
+    codes.forEach(([code, label]) => {
+      const sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = "hour-sub-btn hour-sub-st";
+      sb.textContent = label;
+      sb.dataset.code = code;
+      sb.title = code === "O" ? "완료" : (code === "T" ? "부분 완료" : "못 함");
+      const codeExec = code === "T" ? "△" : code;
+      const on = (stNorm === codeExec);
+      sb.style.background = on ? (code === "O" ? "var(--accent-soft)" : (code === "T" ? "var(--orange-soft)" : "#FDECEC")) : "var(--surface)";
+      sb.style.borderColor = on ? (code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#D97777")) : "var(--border)";
+      sb.style.color = on ? (code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#C04848")) : "var(--muted)";
+      sb.addEventListener("click", () => {
+        const cur = getHourSubItems(data, hh)[idx];
+        if (!cur) return;
+        const curNorm = cur.status === "done" ? "O" : cur.status === "missed" ? "X" : (cur.status || "");
+        if (meta) {
+          const subPlain = stripRichTags(cur.text || it.text || "").trim();
+          // O·△·X 어느 것도 이번달 실행표 저장값까지 함께 맞춘다
+          const curExec = normExecState(curNorm) || getExecState(ds, meta.routineKey, subPlain);
+          const next = curExec === codeExec ? "" : codeExec;
+          applyRoutineExecState(ds, meta.routineKey, subPlain, next, { createTodo: true });
           renderWeek();
           renderMonthExecTable();
           renderDayWeekPlanBanner();
           renderTodos();
           renderTimeline();
-        });
-        item.appendChild(sb);
-      });
-    } else {
-      const codes = [["O", "O"], ["T", "△"], ["X", "X"]];
-      codes.forEach(([code, label]) => {
-        const sb = document.createElement("button");
-        sb.type = "button";
-        sb.className = "hour-sub-btn hour-sub-st";
-        sb.textContent = label;
-        sb.dataset.code = code;
-        sb.title = code === "O" ? "완료" : (code === "T" ? "부분 완료" : "못 함");
-        const on = (st === code) || (code === "O" && isDone);
-        if (on) {
-          sb.style.background = code === "O" ? "var(--accent-soft)" : (code === "T" ? "var(--orange-soft)" : "#FDECEC");
-          sb.style.borderColor = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#D97777");
-          sb.style.color = code === "O" ? "var(--accent)" : (code === "T" ? "var(--orange)" : "#C04848");
+          return;
         }
-        sb.addEventListener("click", () => {
-          const cur = getHourSubItems(data, hh)[idx];
-          if (!cur) return;
-          const normCur = cur.status === "done" ? "O" : cur.status === "missed" ? "X" : (cur.status || "");
-          cur.status = (normCur === code) ? "" : code;
-          safeSet("nb_days_v1", JSON.stringify(daysData));
-          renderTimeline();
-        });
-        item.appendChild(sb);
-      });
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "hour-sub-btn hour-sub-del";
-      delBtn.textContent = "×";
-      delBtn.title = "이 일정 지우기";
-      delBtn.style.color = "#B04141";
-      delBtn.addEventListener("click", () => {
-        const arr = getHourSubItems(data, hh).slice();
-        arr.splice(idx, 1);
-        setHourSubItems(data, hh, arr);
+        cur.status = (normExecState(curNorm) === codeExec) ? "" : code;
         safeSet("nb_days_v1", JSON.stringify(daysData));
-        pendingHourSubFocus = { ds, hh, kind: "main" };
         renderTimeline();
       });
-      item.appendChild(delBtn);
-    }
+      actInner.appendChild(sb);
+    });
+    actWrap.appendChild(actInner);
+
+    refreshAct();
+    item.appendChild(task);
+    item.appendChild(actWrap);
     list.appendChild(item);
   });
   row.appendChild(list);
@@ -2734,15 +2785,13 @@ function renderTimeline(scrollToNow = false) {
       b.addEventListener("click", () => {
         const cur = data.hourStatus[hh] || "";
         const normCur = cur === "done" ? "O" : cur === "missed" ? "X" : cur;
-        const next = normCur === b.dataset.code ? "" : b.dataset.code;
         if (hMeta) {
-          if (b.dataset.code === "O") {
-            setRoutineDoneEverywhere(activeDay, hMeta.routineKey, next === "O");
-          } else {
-            if (hDone) setRoutineDoneEverywhere(activeDay, hMeta.routineKey, false);
-            data.hourStatus[hh] = next;
-            safeSet("nb_days_v1", JSON.stringify(daysData));
-          }
+          const hourPlain = stripRichTags(data.hours[hh] || "").trim();
+          const codeExec = b.dataset.code === "T" ? "△" : b.dataset.code;
+          // O·△·X 어느 것이든 이번달 실행표 저장값까지 함께 맞춘다
+          const curExec = normExecState(normCur) || getExecState(activeDay, hMeta.routineKey, hourPlain);
+          const next = curExec === codeExec ? "" : codeExec;
+          applyRoutineExecState(activeDay, hMeta.routineKey, hourPlain, next, { createTodo: true });
           renderWeek();
           renderMonthExecTable();
           renderDayWeekPlanBanner();
@@ -2750,6 +2799,7 @@ function renderTimeline(scrollToNow = false) {
           renderTimeline();
           return;
         }
+        const next = normCur === b.dataset.code ? "" : b.dataset.code;
         data.hourStatus[hh] = next;
         safeSet("nb_days_v1", JSON.stringify(daysData));
         applyStUI(next);
@@ -2944,7 +2994,7 @@ function renderDayRoutineBar() {
       }
       daysData[activeDay].todos.push({
         text: r.text,
-        done: !!(routineChecks[activeDay] && routineChecks[activeDay][r.key]),
+        done: !!(routineChecks[activeDay] && normExecState(routineChecks[activeDay][r.key]) === "O"),
         areaTitle: r.areaTitle,
         color: r.color,
         routineKey: r.key
@@ -2977,13 +3027,17 @@ function renderTodos() {
     cb.type = "checkbox"; cb.checked = !!td.done;
     cb.addEventListener("change", () => {
       td.done = cb.checked;
+      // routineKey가 없어도 이번달 루틴과 이름이 정확히 같으면 그 루틴의 실행으로 보고 함께 맞춘다
+      let rKey = td.routineKey || "";
+      const tdPlain = stripRichTags(td.text || "").trim();
+      if (!rKey && tdPlain) {
+        const hit = getMonthRoutines(activeDay.slice(0, 7)).find(r => (r.text || "").trim() === tdPlain);
+        if (hit) rKey = hit.key;
+      }
       let hourSynced = false;
-      if (td.routineKey) {
-        if (!routineChecks[activeDay]) routineChecks[activeDay] = {};
-        if (td.done) routineChecks[activeDay][td.routineKey] = "O";
-        else if (routineChecks[activeDay][td.routineKey] === "O" || routineChecks[activeDay][td.routineKey] === true) delete routineChecks[activeDay][td.routineKey];
-        hourSynced = setRoutineHourStatus(activeDay, td.routineKey, td.done);
-        safeSet("nb_routine_checks_v1", JSON.stringify(routineChecks));
+      if (rKey) {
+        const res = applyRoutineExecState(activeDay, rKey, tdPlain, td.done ? "O" : "", { createTodo: false });
+        hourSynced = res.hour;
         renderWeek();
         renderMonthExecTable();
         renderDayWeekPlanBanner();
@@ -4608,12 +4662,28 @@ function renderCalendarGrid() {
 
 function getExecState(ds, routineKey, routineText) {
   const raw = routineChecks[ds] && routineChecks[ds][routineKey];
-  if (raw === true || raw === "O") return "O";
-  if (raw === "△" || raw === "X") return raw;
+  const rawNorm = normExecState(raw);
+  if (rawNorm) return rawNorm;
   const dayData = daysData[ds];
-  if (dayData && Array.isArray(dayData.todos)) {
-    const found = dayData.todos.find(td => td.routineKey === routineKey || (td.text || "").trim() === routineText);
-    if (found && found.done) return "O";
+  if (dayData) {
+    const target = (routineText || "").trim();
+    if (Array.isArray(dayData.todos)) {
+      const found = dayData.todos.find(td => td.routineKey === routineKey || (!!target && stripRichTags(td.text || "").trim() === target));
+      if (found && found.done) return "O";
+    }
+    // 실행표 저장값이 없던 날도 시간표에 남아 있는 O·△·X를 그대로 보여 준다
+    const loc = findRoutineHourSlot(ds, routineKey);
+    if (loc) {
+      let st = "";
+      if (loc.subIdx >= 0) {
+        const it = getHourSubItems(dayData, loc.hh)[loc.subIdx];
+        st = (it && it.status) || "";
+      } else {
+        st = (dayData.hourStatus && dayData.hourStatus[loc.hh]) || "";
+      }
+      st = normExecState(st);
+      if (st) return st;
+    }
   }
   return "";
 }
@@ -4703,20 +4773,7 @@ function renderMonthExecTable() {
         btn.addEventListener("click", () => {
           const cur = getExecState(ds, r.key, r.text);
           const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
-          if (!routineChecks[ds]) routineChecks[ds] = {};
-          if (next) routineChecks[ds][r.key] = next;
-          else delete routineChecks[ds][r.key];
-          safeSet("nb_routine_checks_v1", JSON.stringify(routineChecks));
-
-          if (daysData[ds] && Array.isArray(daysData[ds].todos)) {
-            daysData[ds].todos.forEach((todo) => {
-              if (todo.routineKey === r.key || (todo.text || "").trim() === r.text) {
-                todo.done = (next === "O");
-              }
-            });
-            setRoutineHourStatus(ds, r.key, next === "O");
-            safeSet("nb_days_v1", JSON.stringify(daysData));
-          }
+          applyRoutineExecState(ds, r.key, r.text, next, { createTodo: false });
           renderMonthExecTable();
           if (ds === activeDay) { renderTimeline(); renderTodos(); renderDayWeekPlanBanner(); }
         });
@@ -4965,7 +5022,7 @@ function toggleRoutineOnWeekDay(curWeek, dayIdx, r, forceState) {
     if (todoIdx === -1) {
       todos.push({
         text: r.text,
-        done: !!(routineChecks[ds] && routineChecks[ds][r.key]),
+        done: !!(routineChecks[ds] && normExecState(routineChecks[ds][r.key]) === "O"),
         areaTitle: r.areaTitle,
         color: r.color,
         routineKey: r.key
