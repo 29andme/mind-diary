@@ -4287,6 +4287,63 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
     return chatHistory.map(t => ({ role: t.role, text: t.text }));
   }
 
+  // 개인 기억: 이 브라우저에 있는 내 과거 자각 기록(awareEntries) 중 지금 편집 중인 항목을 뺀
+  // 최신 최대 6건을 요약해 이번 질문에만 함께 보낸다. 서버에 새로 저장하지 않는다(무상태).
+  function buildPastContext() {
+    if (typeof awareEntries === "undefined" || !Array.isArray(awareEntries)) return [];
+    const oneLine = (v, max) => stripRichTags(String(v == null ? "" : v)).replace(/\s+/g, " ").trim().slice(0, max);
+    const excludeIdx = (typeof editingAwareIdx === "number" && editingAwareIdx >= 0) ? editingAwareIdx : -1;
+    const pool = [];
+    awareEntries.forEach((en, idx) => {
+      if (!en || typeof en !== "object" || idx === excludeIdx) return;
+      let freeRaw = en.free;
+      if (freeRaw === undefined) {
+        freeRaw = [en.notice, en.love, en.desire].filter(v => typeof v === "string" && v.trim()).join(" ");
+      }
+      const freeText = oneLine(freeRaw, 110);
+      let chatLine = "";
+      const chat = Array.isArray(en.aiChat)
+        ? en.aiChat.filter(t => t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim())
+        : [];
+      if (chat.length) {
+        let lastUser = "", lastModel = "";
+        for (let i = chat.length - 1; i >= 0; i--) {
+          if (!lastModel && chat[i].role === "model") lastModel = chat[i].text;
+          if (!lastUser && chat[i].role === "user") lastUser = chat[i].text;
+          if (lastUser && lastModel) break;
+        }
+        const uPart = oneLine(lastUser, 44);
+        const aPart = oneLine(lastModel, 43);
+        chatLine = (uPart && aPart ? uPart + " / " + aPart : (uPart || aPart)).slice(0, 90);
+      }
+      if (!freeText && !chatLine) return;
+      const plan = oneLine(en.plan || "", 60);
+      const date = typeof en.date === "string" ? en.date.slice(0, 10) : "";
+      let text = freeText;
+      if (chatLine) text = text ? text + " / " + chatLine : chatLine;
+      text = text.slice(0, 210);
+      pool.push({ date, plan, text, idx });
+    });
+    pool.sort((a, b) => (a.date === b.date ? b.idx - a.idx : (a.date < b.date ? 1 : -1)));
+    const out = [];
+    let total = 0;
+    for (const item of pool) {
+      if (out.length >= 6) break;
+      const entry = { date: item.date, plan: item.plan, text: item.text };
+      const cost = entry.date.length + entry.plan.length + entry.text.length;
+      if (total + cost > 1200) {
+        const remain = 1200 - total - entry.date.length - entry.plan.length;
+        if (remain < 20) break;
+        entry.text = entry.text.slice(0, remain);
+        out.push(entry);
+        break;
+      }
+      out.push(entry);
+      total += cost;
+    }
+    return out;
+  }
+
   function appendTextToMemo(text, toastMsg) {
     const el = memoEl();
     if (!el || !text) return;
@@ -4365,7 +4422,7 @@ document.getElementById("saveAwareModalBtn").addEventListener("click", () => {
       const res = await fetch(AI_COACH_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, plan, question, history: prevHistory })
+        body: JSON.stringify({ text, plan, question, history: prevHistory, pastContext: buildPastContext() })
       });
       let data = null;
       try { data = await res.json(); } catch (_) {}
