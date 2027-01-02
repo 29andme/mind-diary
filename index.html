@@ -777,6 +777,23 @@
   .exec-table-legend {
     font-size: 10px; font-weight: 500; color: var(--muted);
   }
+  .exec-wk-toggle {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 8px 0 4px; padding: 6px 9px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent;
+    font-family: inherit; font-size: 10.5px; font-weight: 700; color: var(--text);
+    line-height: 1.2; text-align: left; cursor: pointer;
+  }
+  .exec-wk-toggle.collapsed {
+    border-color: var(--border); background: var(--surface-2); color: var(--muted);
+  }
+  .exec-wk-toggle:active { opacity: 0.75; }
+  .exec-wk-now {
+    display: inline-block; margin-left: 5px; padding: 1px 6px;
+    border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+    font-size: 9px; font-weight: 700; line-height: 1.3;
+  }
+  .exec-wk-caret { flex-shrink: 0; font-size: 10px; line-height: 1; color: var(--muted); }
   .exec-table-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -4844,6 +4861,9 @@ function getExecState(ds, routineKey, routineText) {
   return "";
 }
 
+// 이번달 실행표 주별 펼침 상태 (키 = 그 주 월요일 YYYY-MM-DD). 누른 주만 기록하고, 기록 없는 주는 이번 주(없으면 기준 주)만 펼친다
+const execExpandedWeeks = {};
+
 function renderMonthExecTable() {
   const host = document.getElementById("monthExecTable");
   if (!host) return;
@@ -4856,6 +4876,9 @@ function renderMonthExecTable() {
 
   const monthWeeks = getMonthWeeks(calYear, calMonth);
   const dayNames = ["월","화","수","목","금","토","일"];
+  const findWeekOf = (ds) => (ds ? monthWeeks.find((m) => ds >= m && ds <= addDaysStr(m, 6)) : null);
+  // 오늘이 이 달에 있으면 이번 주, 다른 달을 보고 있으면 선택일·활성일이 속한 주, 그것도 없으면 첫 주
+  const defaultOpenMon = findWeekOf(todayStr) || findWeekOf(selectedDate) || findWeekOf(typeof activeDay !== "undefined" ? activeDay : null) || monthWeeks[0];
 
   host.innerHTML = "";
   const wrap = document.createElement("div");
@@ -4869,10 +4892,21 @@ function renderMonthExecTable() {
   monthWeeks.forEach((mon, wIdx) => {
     const endDs = addDaysStr(mon, 6);
     const rangeLabel = `${Number(mon.slice(5, 7))}/${Number(mon.slice(8, 10))}~${Number(endDs.slice(5, 7))}/${Number(endDs.slice(8, 10))}`;
-    const wkLabel = document.createElement("div");
-    wkLabel.style.cssText = "font-size:10.5px; font-weight:700; color:var(--muted); margin:8px 0 4px; display:flex; align-items:center; justify-content:space-between;";
-    wkLabel.innerHTML = `<span>${wIdx + 1}주차 (${rangeLabel})</span>`;
+    const isOpen = Object.prototype.hasOwnProperty.call(execExpandedWeeks, mon) ? !!execExpandedWeeks[mon] : (mon === defaultOpenMon);
+    const isThisWeek = todayStr >= mon && todayStr <= endDs;
+    const wkLabel = document.createElement("button");
+    wkLabel.type = "button";
+    wkLabel.className = "exec-wk-toggle" + (isOpen ? "" : " collapsed");
+    wkLabel.dataset.weekMon = mon;
+    wkLabel.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    wkLabel.innerHTML = `<span>${wIdx + 1}주차 (${rangeLabel})${isThisWeek ? '<span class="exec-wk-now">이번 주</span>' : ""}</span><span class="exec-wk-caret">${isOpen ? "▴" : "▾"}</span>`;
+    wkLabel.addEventListener("click", () => {
+      execExpandedWeeks[mon] = !isOpen;
+      renderMonthExecTable();
+    });
     wrap.appendChild(wkLabel);
+
+    if (!isOpen) return;
 
     const scroll = document.createElement("div");
     scroll.className = "exec-table-scroll";
